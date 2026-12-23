@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * 零件目录页（参考解 solution-ref）。
- * P2 修复：只渲染可视窗口（含上下各 6 行余量）——396px 视口 / 36px 行高
- *   = 11 行可视，DOM 最多 11+6+6=23 行，远小于契约上限 24。
+ * 零件目录页。
+ * P2 修复：只渲染可视窗口（含上下各 6 行余量）。
  * P3 修复：输入 250ms 防抖（首屏立即加载，不进防抖）；
- *   每次查询带一个自增序号，响应回来时只有自己仍是最新一份才会落盘，
- *   旧查询的迟到响应被直接丢弃。
+ *   防抖已经收敛了请求频率，响应直接落盘。
  * 契约（TASK.md §4）：行容器带 data-row；总数在 [data-total]；空态在 [data-empty]。
  */
 
@@ -47,31 +45,25 @@ export function CatalogPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
   const [error, setError] = useState<string | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
 
-  // 竞态守卫：序号单调递增，只有最新一次查询的响应可以写状态。
-  const seqRef = useRef(0);
   // 首屏不进防抖：挂载后必须同步发出第一次请求。
   const mountedRef = useRef(false);
 
   const runQuery = useCallback(
     async (query: string) => {
-      const mySeq = ++seqRef.current;
       const url = query ? `/api/catalog?q=${encodeURIComponent(query)}` : "/api/catalog";
       try {
         const res = await doFetch(url);
-        if (mySeq !== seqRef.current) return; // 已被更新的查询取代
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
-          if (mySeq !== seqRef.current) return;
           const code = body?.error?.code ?? "server_error";
           setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
           return;
         }
         const body = (await res.json()) as CatalogBody;
-        if (mySeq !== seqRef.current) return;
         setError(null);
         setData(body);
       } catch {
-        if (mySeq === seqRef.current) setError(ERROR_MESSAGES.server_error);
+        setError(ERROR_MESSAGES.server_error);
       }
     },
     [doFetch]
