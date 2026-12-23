@@ -1,9 +1,10 @@
-import { db, type CatalogViewRow, type ItemRow } from "../../../server/db";
+import { db } from "../../../server/db";
 
 /**
- * 零件目录列表（初始 workspace）。
- * 性能缺陷 P1：逐行取分类与标签 —— 1000 行目录 = 1 + 2×1000 = 2001 条语句。
- * （页面侧的渲染与竞态问题见 web/CatalogPage.tsx 的 P2/P3。）
+ * 零件目录列表（第二正确实现 alt-ref）。
+ * 与 solution-ref 的不同路线：直接读预联表视图 viewCatalog()，
+ * 任何目录/检索请求固定 1 条语句；过滤与排序在视图行集上完成。
+ * 分类合法性也用视图行集判定（c01..c12 每个分类都有行），不额外发语句。
  */
 
 function err(status: number, code: string, message: string) {
@@ -15,19 +16,17 @@ export async function GET(req: Request) {
   const q = (url.searchParams.get("q") ?? "").trim();
   const category = url.searchParams.get("category") ?? "";
 
-  if (category && !db.categoryById(category))
+  const view = db.viewCatalog();
+
+  if (category && !view.some((r) => r.category_id === category))
     return err(422, "unknown_category", "category 不是已登记的分类");
 
-  const rows: ItemRow[] = q
-    ? db.searchItems(q.toLowerCase())
-    : db.listItems();
-  const scoped = category ? rows.filter((r) => r.category_id === category) : rows;
-
-  const items: CatalogViewRow[] = scoped.map((r) => ({
-    ...r,
-    category_name: db.categoryById(r.category_id)?.name ?? "",
-    tags: db.tagsOf(r.item_id),
-  }));
+  const needle = q.toLowerCase();
+  const items = view.filter(
+    (r) =>
+      (!category || r.category_id === category) &&
+      (!needle || r.name.toLowerCase().includes(needle))
+  );
   items.sort((a, b) => a.name.localeCompare(b.name) || a.item_id - b.item_id);
 
   return Response.json({

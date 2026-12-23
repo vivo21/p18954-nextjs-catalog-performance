@@ -1,12 +1,12 @@
-import { db, type CatalogViewRow } from "../../../../server/db";
+import { db } from "../../../../server/db";
 
 interface Ctx {
   params: Promise<{ itemId: string }>;
 }
 
 /**
- * 零件详情（初始 workspace）。
- * 性能缺陷 P1b：item / category / tags 三条语句分别取，正确实现应合并到 ≤2 条。
+ * 零件详情（第二正确实现 alt-ref）。
+ * 复用预联表视图：一条语句取回行（分类名与标签已在视图里），共 1 条。
  */
 export async function GET(_req: Request, ctx: Ctx) {
   const { itemId } = await ctx.params;
@@ -16,16 +16,11 @@ export async function GET(_req: Request, ctx: Ctx) {
       { error: { code: "invalid_item_id", message: "item_id 必须是整数" } },
       { status: 422 }
     );
-  const item = db.itemById(id);
-  if (!item)
+  const view = db.viewCatalog().find((r) => r.item_id === id);
+  if (!view)
     return Response.json(
       { error: { code: "item_not_found", message: "零件不存在" } },
       { status: 404 }
     );
-  const view: CatalogViewRow = {
-    ...item,
-    category_name: db.categoryById(item.category_id)?.name ?? "",
-    tags: db.tagsOf(item.item_id),
-  };
   return Response.json({ item: view });
 }
