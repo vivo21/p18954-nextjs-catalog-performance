@@ -38,7 +38,7 @@ evasion-3→w6），其余 26 例全过——证明每一处修复都是判分�
 - 分支路径：solution-ref/alt-ref 各自 27/27（`2_/3_`）。
 - 补丁路径：main 上 `git apply solution/fix.patch`、`alt/fix.patch` → 各 27/27；
   `solution+evasion-N` → 各 1F/26P（本轮当场复跑，输出在 clone 证据内）。
-- 全新空目录 clone（HEAD `cf127e7b…`）：npm ci→基线→两实现→三 evade→补丁链，
+- 全新空目录 clone（HEAD `a23816b5…`）：npm ci→基线→两实现→三 evade→补丁链，
   全部判分账一致（`evidence/10_fresh_clone.txt`）。
 
 ## 5. 交付期修复记录（都可在 git log 里对上）

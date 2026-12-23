@@ -1,35 +1,38 @@
-== fresh clone 复验 2026-12-23T18:05:55Z ==
-clone HEAD: cf127e7bda1ffeedf115df22f3809c96b0a04989
-分支: origin/HEAD->origin/main origin/alt-ref origin/evade-1 origin/evade-2 origin/evade-3 origin/main origin/solution-ref 
-npm ci exit=0
---- main 基线
-[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 8 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
-[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m19 passed[39m[22m[90m (27)[39m
---- solution-ref
-[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
---- alt-ref
-[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
---- solution-ref + evasion-1-search-path-n1
-[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
-[31m[1m[7m FAIL [27m[22m[39m verifier/queries.test.ts[2m > [22m访问模式（拦 N+1）[2m > [22mn3 检索请求（100 命中）同样常数级（≤12）
-[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m26 passed[39m[22m[90m (27)[39m
---- solution-ref + evasion-2-static-window
-[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
-[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行
-[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m26 passed[39m[22m[90m (27)[39m
---- solution-ref + evasion-3-no-race-guard
-[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
-[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw6 竞态守卫：旧查询的迟到响应不得覆盖新查询的结果
-[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m26 passed[39m[22m[90m (27)[39m
---- 补丁路径复验（main 打补丁）
-[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
-[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
---- 禁词扫描（clone 各分支）
-main hits=0
-solution-ref hits=0
-alt-ref hits=0
-# clone 内为远端引用，补扫如下（origin/evade-N）
-origin/evade-1 hits=0
-origin/evade-2 hits=0
-origin/evade-3 hits=0
-== 完成 2026-12-23T18:07:19Z ==
+# fresh clone verification 2026-12-24 (review rerun, Windows / Git Bash)
+# clone HEAD: a23816b51e036dbd02888097e09e47a950036922
+# branch tips: solution-ref 62cb5ac, alt-ref 8bc365f, evade-1 7cd41fa, evade-2 d02df96, evade-3 e507312
+# (run.sh added to all six branches; final main adds evidence/manifest commits only)
+clone rc=0
+clone HEAD: a23816b51e036dbd02888097e09e47a950036922
+remotes: origin/HEAD -> origin/main origin/alt-ref origin/evade-1 origin/evade-2 origin/evade-3 origin/main origin/solution-ref
+npm ci rc=0
+
+=== baseline main rc=1
+
+Tests  8 failed | 19 passed (27)
+
+apply solution rc=0
+solution run rc=0
+Tests  27 passed (27)
+
+alt apply rc=0
+alt run rc=0
+Tests  27 passed (27)
+
+evasion-1 apply rc=0
+evasion-1 run rc=1
+
+Tests  1 failed | 26 passed (27)
+
+evasion-2 apply rc=0
+evasion-2 run rc=1
+
+Tests  1 failed | 26 passed (27)
+
+evasion-3 apply rc=0
+evasion-3 run rc=1
+
+Tests  1 failed | 26 passed (27)
+
+main tsc rc=0
+clone status after tests: (clean)
