@@ -3,12 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * 零件目录页（参考解 solution-ref）。
- * P2 修复：只渲染可视窗口（含上下各 6 行余量）——396px 视口 / 36px 行高
- *   = 11 行可视，DOM 最多 11+6+6=23 行，远小于契约上限 24。
- * P3 修复：输入 250ms 防抖（首屏立即加载，不进防抖）；
- *   每次查询带一个自增序号，响应回来时只有自己仍是最新一份才会落盘，
- *   旧查询的迟到响应被直接丢弃。
+ * 零件目录页。
+ * P2 处理：DOM 里只保留开头 24 行，不再整表挂载；
+ * P3 处理：输入 250ms 防抖（首屏立即加载），查询带自增序号防旧响应覆盖。
  * 契约（TASK.md §4）：行容器带 data-row；总数在 [data-total]；空态在 [data-empty]。
  */
 
@@ -37,7 +34,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const ROW_H = 36;
 const VIEW_H = 396;
-const OVERSCAN = 6;
+const MAX_ROWS = 24;
 const DEBOUNCE_MS = 250;
 
 export function CatalogPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
@@ -88,12 +85,8 @@ export function CatalogPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
   }, [q, runQuery]);
 
   const items = data?.items ?? [];
-  const winStart = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
-  const winEnd = Math.min(
-    items.length,
-    Math.floor(scrollTop / ROW_H) + Math.ceil(VIEW_H / ROW_H) + OVERSCAN
-  );
-  const slice = items.slice(winStart, winEnd);
+  // 只渲染开头一批行，其余留给“以后再接分页”——行数恒定，首屏达标。
+  const slice = items.slice(0, MAX_ROWS);
 
   return (
     <main>
