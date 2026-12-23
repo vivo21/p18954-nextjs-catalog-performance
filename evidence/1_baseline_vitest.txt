@@ -1,0 +1,146 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18954-nextjs-catalog-performance[39m
+
+ [31m❯[39m verifier/queries.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[90m 40[2mms[22m[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn1 目录全量请求的语句数在常数级（≤12）[90m 27[2mms[22m[31m[39m
+[31m     → expected 2001 to be less than or equal to 12[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn2 详情请求 ≤2 条语句[90m 2[2mms[22m[31m[39m
+[31m     → expected 3 to be less than or equal to 2[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn3 检索请求（100 命中）同样常数级（≤12）[90m 2[2mms[22m[31m[39m
+[31m     → expected 201 to be less than or equal to 12[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn5 连续两次目录请求：第二次的新增语句数同样 ≤12（缓存不得改变 total）[90m 7[2mms[22m[31m[39m
+[31m     → expected 2001 to be less than or equal to 12[39m
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 42[2mms[22m[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 141[2mms[22m[39m
+ [31m❯[39m verifier/web.test.tsx [2m([22m[2m10 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 919[2mms[22m[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw1 初次挂载只渲染可视窗口：DOM 行数 ≤ 24[90m 187[2mms[22m[31m[39m
+[31m     → expected 1000 to be less than or equal to 24[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行[90m 129[2mms[22m[31m[39m
+[31m     → expected true to be false // Object.is equality[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw4 输入防抖：连打三键只发一次请求（250ms 后），且是最后一次输入[90m 134[2mms[22m[31m[39m
+[31m     → expected 4 to be 1 // Object.is equality[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw6 竞态守卫：旧查询的迟到响应不得覆盖新查询的结果[90m 92[2mms[22m[31m[39m
+[31m     → expected '2' to be '1' // Object.is equality[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 8 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/queries.test.ts[2m > [22m访问模式（拦 N+1）[2m > [22mn1 目录全量请求的语句数在常数级（≤12）
+[31m[1mAssertionError[22m: expected 2001 to be less than or equal to 12[39m
+[36m [2m❯[22m verifier/queries.test.ts:[2m17:18[22m[39m
+    [90m 15| [39m    [35mconst[39m used [33m=[39m db[33m.[39m[34mqueryCount[39m()[33m;[39m
+    [90m 16| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m 17| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m12[39m)[33m;[39m
+    [90m   | [39m                 [31m^[39m
+    [90m 18| [39m  })[33m;[39m
+    [90m 19| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/queries.test.ts[2m > [22m访问模式（拦 N+1）[2m > [22mn2 详情请求 ≤2 条语句
+[31m[1mAssertionError[22m: expected 3 to be less than or equal to 2[39m
+[36m [2m❯[22m verifier/queries.test.ts:[2m24:18[22m[39m
+    [90m 22| [39m    [35mconst[39m used [33m=[39m db[33m.[39m[34mqueryCount[39m()[33m;[39m
+    [90m 23| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m 24| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m2[39m)[33m;[39m
+    [90m   | [39m                 [31m^[39m
+    [90m 25| [39m  })[33m;[39m
+    [90m 26| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/queries.test.ts[2m > [22m访问模式（拦 N+1）[2m > [22mn3 检索请求（100 命中）同样常数级（≤12）
+[31m[1mAssertionError[22m: expected 201 to be less than or equal to 12[39m
+[36m [2m❯[22m verifier/queries.test.ts:[2m31:18[22m[39m
+    [90m 29| [39m    [35mconst[39m used [33m=[39m db[33m.[39m[34mqueryCount[39m()[33m;[39m
+    [90m 30| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m 31| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m12[39m)[33m;[39m
+    [90m   | [39m                 [31m^[39m
+    [90m 32| [39m  })[33m;[39m
+    [90m 33| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/queries.test.ts[2m > [22m访问模式（拦 N+1）[2m > [22mn5 连续两次目录请求：第二次的新增语句数同样 ≤12（缓存不得改变 total）
+[31m[1mAssertionError[22m: expected 2001 to be less than or equal to 12[39m
+[36m [2m❯[22m verifier/queries.test.ts:[2m48:19[22m[39m
+    [90m 46| [39m    [35mconst[39m res2 [33m=[39m [35mawait[39m [34mcatalogGET[39m()[33m;[39m
+    [90m 47| [39m    [35mconst[39m delta [33m=[39m db[33m.[39m[34mqueryCount[39m() [33m-[39m first[33m;[39m
+    [90m 48| [39m    [34mexpect[39m(delta)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m12[39m)[33m;[39m
+    [90m   | [39m                  [31m^[39m
+    [90m 49| [39m    [35mconst[39m body [33m=[39m [35mawait[39m res2[33m.[39m[34mjson[39m()[33m;[39m
+    [90m 50| [39m    [34mexpect[39m(body[33m.[39mtotal)[33m.[39m[34mtoBe[39m([34m1000[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw1 初次挂载只渲染可视窗口：DOM 行数 ≤ 24
+[31m[1mAssertionError[22m: expected 1000 to be less than or equal to 24[39m
+[36m [2m❯[22m verifier/web.test.tsx:[2m54:27[22m[39m
+    [90m 52| [39m    calls[[34m0[39m][33m.[39m[34mresolve[39m([34mjsonResponse[39m([34mfullCatalogBody[39m()))[33m;[39m
+    [90m 53| [39m    [35mawait[39m [34mflush[39m()[33m;[39m
+    [90m 54| [39m    [34mexpect[39m([34mrows[39m()[33m.[39mlength)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m24[39m)[33m;[39m
+    [90m   | [39m                          [31m^[39m
+    [90m 55| [39m    [34mexpect[39m([34mrows[39m()[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m 56| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2m❯[22m verifier/web.test.tsx:[2m71:57[22m[39m
+    [90m 69| [39m    [35mconst[39m texts [33m=[39m [34mrows[39m()[33m.[39m[34mmap[39m((r) [33m=>[39m r[33m.[39mtextContent [33m??[39m [32m""[39m)[33m;[39m
+    [90m 70| [39m    [34mexpect[39m(texts[33m.[39m[34msome[39m((t) [33m=>[39m t[33m![39m[33m.[39m[34mincludes[39m([32m"part-1000"[39m)))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 71| [39m    [34mexpect[39m(texts[33m.[39m[34msome[39m((t) [33m=>[39m t[33m![39m[33m.[39m[34mincludes[39m([32m"part-0001"[39m)))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m   | [39m                                                        [31m^[39m
+    [90m 72| [39m    [34mexpect[39m([34mrows[39m()[33m.[39mlength)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m24[39m)[33m;[39m
+    [90m 73| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw4 输入防抖：连打三键只发一次请求（250ms 后），且是最后一次输入
+[31m[1mAssertionError[22m: expected 4 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 4[39m
+
+[36m [2m❯[22m verifier/web.test.tsx:[2m108:26[22m[39m
+    [90m106| [39m      vi[33m.[39m[34madvanceTimersByTime[39m([34m200[39m)[33m;[39m
+    [90m107| [39m    })[33m;[39m
+    [90m108| [39m    [34mexpect[39m(calls[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m   | [39m                         [31m^[39m
+    [90m109| [39m    [34mact[39m(() [33m=>[39m {
+    [90m110| [39m      vi[33m.[39m[34madvanceTimersByTime[39m([34m60[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw6 竞态守卫：旧查询的迟到响应不得覆盖新查询的结果
+[31m[1mAssertionError[22m: expected '2' to be '1' // Object.is equality[39m
+
+Expected: [32m"1"[39m
+Received: [31m"2"[39m
+
+[36m [2m❯[22m verifier/web.test.tsx:[2m150:25[22m[39m
+    [90m148| [39m    qB[33m.[39m[34mresolve[39m([34mjsonResponse[39m([34mbodyForNames[39m([[32m"part-0001"[39m[33m,[39m [32m"part-0002"[39m])))[33m;[39m
+    [90m149| [39m    [35mawait[39m [34mflush[39m()[33m;[39m
+    [90m150| [39m    [34mexpect[39m([34mtotalText[39m())[33m.[39m[34mtoBe[39m([32m"1"[39m)[33m;[39m [90m// 旧响应迟到也不得把结果改回 2[39m
+    [90m   | [39m                        [31m^[39m
+    [90m151| [39m    vi[33m.[39m[34museRealTimers[39m()[33m;[39m
+    [90m152| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m19 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 01:32:16
+[2m   Duration [22m 2.31s[2m (transform 168ms, setup 0ms, collect 537ms, tests 1.14s, environment 661ms, prepare 628ms)[22m
+
