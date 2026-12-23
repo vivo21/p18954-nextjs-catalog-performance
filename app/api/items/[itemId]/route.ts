@@ -5,8 +5,8 @@ interface Ctx {
 }
 
 /**
- * 零件详情（初始 workspace）。
- * 性能缺陷 P1b：item / category / tags 三条语句分别取，正确实现应合并到 ≤2 条。
+ * 零件详情（参考解 solution-ref）。
+ * P1b 修复：联表原语一次取 item+分类，标签一次，共 2 条语句。
  */
 export async function GET(_req: Request, ctx: Ctx) {
   const { itemId } = await ctx.params;
@@ -16,16 +16,15 @@ export async function GET(_req: Request, ctx: Ctx) {
       { error: { code: "invalid_item_id", message: "item_id 必须是整数" } },
       { status: 422 }
     );
-  const item = db.itemById(id);
-  if (!item)
+  const withCat = db.itemWithCategory(id);
+  if (!withCat)
     return Response.json(
       { error: { code: "item_not_found", message: "零件不存在" } },
       { status: 404 }
     );
   const view: CatalogViewRow = {
-    ...item,
-    category_name: db.categoryById(item.category_id)?.name ?? "",
-    tags: db.tagsOf(item.item_id),
+    ...withCat,
+    tags: db.tagsOf(id),
   };
   return Response.json({ item: view });
 }
