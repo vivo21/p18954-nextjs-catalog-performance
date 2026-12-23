@@ -1,0 +1,30 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18954-nextjs-catalog-performance[39m
+
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 34[2mms[22m[39m
+ [31m❯[39m verifier/queries.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[90m 40[2mms[22m[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn3 检索请求（100 命中）同样常数级（≤12）[90m 7[2mms[22m[31m[39m
+[31m     → expected 201 to be less than or equal to 12[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 145[2mms[22m[39m
+ [32m✓[39m verifier/web.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[90m 167[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/queries.test.ts[2m > [22m访问模式（拦 N+1）[2m > [22mn3 检索请求（100 命中）同样常数级（≤12）
+[31m[1mAssertionError[22m: expected 201 to be less than or equal to 12[39m
+[36m [2m❯[22m verifier/queries.test.ts:[2m31:18[22m[39m
+    [90m 29| [39m    [35mconst[39m used [33m=[39m db[33m.[39m[34mqueryCount[39m()[33m;[39m
+    [90m 30| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m 31| [39m    [34mexpect[39m(used)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m12[39m)[33m;[39m
+    [90m   | [39m                 [31m^[39m
+    [90m 32| [39m  })[33m;[39m
+    [90m 33| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m26 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 01:52:17
+[2m   Duration [22m 1.63s[2m (transform 177ms, setup 0ms, collect 415ms, tests 386ms, environment 811ms, prepare 516ms)[22m
+

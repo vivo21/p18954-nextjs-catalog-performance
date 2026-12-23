@@ -1,0 +1,37 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18954-nextjs-catalog-performance[39m
+
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 32[2mms[22m[39m
+ [32m✓[39m verifier/queries.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 34[2mms[22m[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 129[2mms[22m[39m
+ [31m❯[39m verifier/web.test.tsx [2m([22m[2m10 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[90m 177[2mms[22m[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行[90m 21[2mms[22m[31m[39m
+[31m     → expected false to be true // Object.is equality[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行
+[31m[1mAssertionError[22m: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/web.test.tsx:[2m70:57[22m[39m
+    [90m 68| [39m    [35mawait[39m [34mflush[39m()[33m;[39m
+    [90m 69| [39m    [35mconst[39m texts [33m=[39m [34mrows[39m()[33m.[39m[34mmap[39m((r) [33m=>[39m r[33m.[39mtextContent [33m??[39m [32m""[39m)[33m;[39m
+    [90m 70| [39m    [34mexpect[39m(texts[33m.[39m[34msome[39m((t) [33m=>[39m t[33m![39m[33m.[39m[34mincludes[39m([32m"part-1000"[39m)))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                                        [31m^[39m
+    [90m 71| [39m    [34mexpect[39m(texts[33m.[39m[34msome[39m((t) [33m=>[39m t[33m![39m[33m.[39m[34mincludes[39m([32m"part-0001"[39m)))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 72| [39m    [34mexpect[39m([34mrows[39m()[33m.[39mlength)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m24[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m26 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 01:52:24
+[2m   Duration [22m 1.45s[2m (transform 172ms, setup 0ms, collect 420ms, tests 372ms, environment 697ms, prepare 456ms)[22m
+

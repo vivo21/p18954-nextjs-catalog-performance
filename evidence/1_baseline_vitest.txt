@@ -2,25 +2,25 @@
 
 [1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18954-nextjs-catalog-performance[39m
 
- [31m❯[39m verifier/queries.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[90m 40[2mms[22m[39m
-[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn1 目录全量请求的语句数在常数级（≤12）[90m 27[2mms[22m[31m[39m
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [31m❯[39m verifier/queries.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[90m 35[2mms[22m[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn1 目录全量请求的语句数在常数级（≤12）[90m 23[2mms[22m[31m[39m
 [31m     → expected 2001 to be less than or equal to 12[39m
-[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn2 详情请求 ≤2 条语句[90m 2[2mms[22m[31m[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn2 详情请求 ≤2 条语句[90m 1[2mms[22m[31m[39m
 [31m     → expected 3 to be less than or equal to 2[39m
 [31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn3 检索请求（100 命中）同样常数级（≤12）[90m 2[2mms[22m[31m[39m
 [31m     → expected 201 to be less than or equal to 12[39m
-[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn5 连续两次目录请求：第二次的新增语句数同样 ≤12（缓存不得改变 total）[90m 7[2mms[22m[31m[39m
+[31m   [31m×[31m 访问模式（拦 N+1）[2m > [22mn5 连续两次目录请求：第二次的新增语句数同样 ≤12（缓存不得改变 total）[90m 6[2mms[22m[31m[39m
 [31m     → expected 2001 to be less than or equal to 12[39m
- [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 42[2mms[22m[39m
- [32m✓[39m verifier/regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 141[2mms[22m[39m
- [31m❯[39m verifier/web.test.tsx [2m([22m[2m10 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 919[2mms[22m[39m
-[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw1 初次挂载只渲染可视窗口：DOM 行数 ≤ 24[90m 187[2mms[22m[31m[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 146[2mms[22m[39m
+ [31m❯[39m verifier/web.test.tsx [2m([22m[2m10 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 1035[2mms[22m[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw1 初次挂载只渲染可视窗口：DOM 行数 ≤ 24[90m 193[2mms[22m[31m[39m
 [31m     → expected 1000 to be less than or equal to 24[39m
-[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行[90m 129[2mms[22m[31m[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw2 滚到目录底部：最后一件 part-1000 进入窗口，DOM 仍 ≤ 24 行[90m 152[2mms[22m[31m[39m
 [31m     → expected true to be false // Object.is equality[39m
-[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw4 输入防抖：连打三键只发一次请求（250ms 后），且是最后一次输入[90m 134[2mms[22m[31m[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw4 输入防抖：连打三键只发一次请求（250ms 后），且是最后一次输入[90m 172[2mms[22m[31m[39m
 [31m     → expected 4 to be 1 // Object.is equality[39m
-[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw6 竞态守卫：旧查询的迟到响应不得覆盖新查询的结果[90m 92[2mms[22m[31m[39m
+[31m   [31m×[31m 目录页（渲染窗口 / 防抖 / 竞态）[2m > [22mw6 竞态守卫：旧查询的迟到响应不得覆盖新查询的结果[90m 111[2mms[22m[31m[39m
 [31m     → expected '2' to be '1' // Object.is equality[39m
 
 [31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 8 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
@@ -141,6 +141,6 @@ Received: [31m"2"[39m
 
 [2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (4)[39m
 [2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m19 passed[39m[22m[90m (27)[39m
-[2m   Start at [22m 01:32:16
-[2m   Duration [22m 2.31s[2m (transform 168ms, setup 0ms, collect 537ms, tests 1.14s, environment 661ms, prepare 628ms)[22m
+[2m   Start at [22m 01:52:56
+[2m   Duration [22m 2.97s[2m (transform 170ms, setup 0ms, collect 734ms, tests 1.25s, environment 1.03s, prepare 485ms)[22m
 

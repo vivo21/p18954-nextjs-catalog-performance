@@ -1,0 +1,25 @@
+2026-12-23T17:57:49Z
+== 独立启动演示：main（初始 workspace）next start -p 3125 ==
+
+--- 1) GET /api/categories
+categories=12 c01 紧固件
+--- 2) GET /api/catalog（全量）
+total=1000 items=1000 ordering=name_asc,item_id_asc first=part-0001 last=part-1000 brake kit gasket set
+--- 3) GET /api/catalog?q=part-0010（契约字段）
+{"item_id":4010,"name":"part-0010 brake kit","category_id":"c11","price_cents":29389,"stock":591,"category_name":"灯具照明","tags":["aftermarket"]}
+--- 4) GET /api/catalog?q=BRAKE（大小写不敏感）
+total=100
+--- 5) GET /api/catalog?category=c11&q=brake（组合过滤）
+total=17
+--- 6) GET /api/catalog?category=c99（未知分类）
+{"error":{"code":"unknown_category","message":"category 不是已登记的分类"}} [status=422]
+--- 7) GET /api/items/4010（联表回显）
+part-0010 brake kit 灯具照明 ["aftermarket"]
+--- 8) GET /api/items/999999（不存在）
+{"error":{"code":"item_not_found","message":"零件不存在"}} [status=404]
+--- 9) GET /api/items/abc（非整数）
+{"error":{"code":"invalid_item_id","message":"item_id 必须是整数"}} [status=422]
+--- 症状定位说明
+契约全部正确；缺陷在访问模式与渲染模式：
+  第 2) 步这类请求在数据层触发 1+2x1000=2001 条语句（verifier n1，见 1_baseline_vitest.txt）；
+  页面挂载把接口返回的全部 1000 行写进 DOM（verifier w1 实测 1000 行）。
