@@ -148,15 +148,22 @@
   `sha256sum -c MANIFEST.sha256` 应全部 `OK`。
 - `verifier/MANIFEST.sha256`：只覆盖 `verifier/` 下文件（不含清单自身），
   `sha256sum -c verifier/MANIFEST.sha256` 应全部 `OK`。
-- 补丁复现：在运行时 commit 上用临时 worktree 应用 `solution/perf.patch`
-  → 树 `634e1939897bb3b793ff8ad80b36710b88e2ae86` = `solution-ref^{tree}`；
-  `alt/perf.patch` → 树 `bddfaf33bcca72a9060113809a98b6fd21c6e6f9` =
-  `alt-ref^{tree}`；`evidence/evasion/evasion-{1,2,3}-*.patch`（基于
-  `solution-ref`）→ 树 `a16c7231ab131636d35c5b2cffbc9c3a8623975f` /
+- 补丁复现：在每个分支的**运行时 commit** 上用临时 worktree 应用
+  `solution/perf.patch`（`main@f5d6d6c`）→ 树
+  `634e1939897bb3b793ff8ad80b36710b88e2ae86` = `solution-ref@48a5013^{tree}`；
+  `alt/perf.patch`（`main@f5d6d6c`）→ 树
+  `bddfaf33bcca72a9060113809a98b6fd21c6e6f9` = `alt-ref@a1f0e5f^{tree}`；
+  `evidence/evasion/evasion-{1,2,3}-*.patch`（基于 `solution-ref@48a5013`）→ 树
+  `a16c7231ab131636d35c5b2cffbc9c3a8623975f` /
   `84385250c24981cb416d440d36d47b6716015c21` /
-  `f297540378c14a050847c235c9e8124aebbcfa2f`，分别等于 `evade-1/2/3` 的分支树
-  （`git write-tree` 与 `git rev-parse <branch>^{tree}` 逐字相同）。
+  `f297540378c14a050847c235c9e8124aebbcfa2f`，分别等于 `evade-1@8bb617d` /
+  `evade-2@523edac` / `evade-3@d69ec7f` 的树（`git write-tree` 与
+  `git rev-parse <branch>^{tree}` 逐字相同）。这些运行时 commit 之后只追加文档、
+  证据、补丁与独立复核记录，因此当前分支 HEAD 的树哈希已包含该追加，不再等于上列
+  树哈希；判分运行与补丁复现以表中固定的运行时 commit 为准。
 - 全新克隆：`evidence/fresh-clone.txt` 记录从公开仓库
-  `https://github.com/vivo21/p18954-nextjs-catalog-performance` 匿名 clone 后，
-  对 `main` / `solution-ref` / `alt-ref` 三个分支执行 `npm ci` 与
-  `bash verifier/run.sh` 的原始输出与退出码（推送后执行）。
+  `https://github.com/vivo21/p18954-nextjs-catalog-performance` 匿名 clone（无
+  token、无部署密钥）后执行 `npm ci`（exit 0）与 `bash verifier/run.sh` 的原始输出
+  与退出码：`main@610b1c1` 16 passed / 11 failed，exit 1；`solution-ref@8886b24`
+  27 passed，exit 0；`alt-ref@b45068d` 27 passed，exit 0。这三个 commit 是
+  fresh-clone 复跑时的分支 HEAD（该次推送之后只追加本证据与校验清单，未再改判分代码）。
