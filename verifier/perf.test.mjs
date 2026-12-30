@@ -39,10 +39,13 @@ describe("performance: PostgreSQL statement log, p95 and real browser rows", () 
     }
   });
 
-  test("perf-06 real browser (Edge) mounts at most 24 rows on default and filtered views", () => {
+  test("perf-06 real browser (Edge) mounts at most 24 rows and keeps API pages bounded", () => {
     expect(result.browser.rowsDefault).toBeGreaterThan(0);
     expect(result.browser.rowsDefault).toBeLessThanOrEqual(24);
     expect(result.browser.rowsFiltered).toBeGreaterThan(0);
     expect(result.browser.rowsFiltered).toBeLessThanOrEqual(24);
+    expect(typeof result.browser.maxApiResponseBytes).toBe("number");
+    expect(result.browser.maxApiResponseBytes).toBeGreaterThan(0);
+    expect(result.browser.maxApiResponseBytes).toBeLessThanOrEqual(65536);
   });
 });
