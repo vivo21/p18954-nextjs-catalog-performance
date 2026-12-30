@@ -22,6 +22,7 @@ if [ ! -d node_modules ]; then
 fi
 
 echo "== build =="
+rm -rf .next catalog/.next catalog/tsconfig.tsbuildinfo
 npm run build || { echo "build failed"; exit 2; }
 
 echo "== start server on port $PORT =="
