@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Synthetic cover 1">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d3557"/>
+      <stop offset="1" stop-color="#457b9d"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="200" fill="url(#g1)"/>
+  <g transform="rotate(17 160 100)">
+    <circle cx="107" cy="83" r="39" fill="#a8dadc" fill-opacity="0.72"/>
+    <rect x="41" y="117" width="120" height="16" rx="8" fill="#a8dadc" fill-opacity="0.5"/>
+  </g>
+  <path d="M0 170 L80 137 L160 165 L240 126 L320 160 L320 200 L0 200 Z" fill="#1d3557" fill-opacity="0.55"/>
+</svg>
