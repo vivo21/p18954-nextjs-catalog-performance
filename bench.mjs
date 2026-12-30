@@ -154,7 +154,13 @@ async function main() {
   const scenarioDefs = [
     { name: "default_page1", pathname: "/api/products?page=1&perPage=20" },
     { name: "filter_q", pathname: "/api/products?q=brake&page=1&perPage=20" },
+    { name: "filter_q_other", pathname: "/api/products?q=filter&page=3&perPage=20" },
     { name: "reverse_page2", pathname: "/api/products?sort=created_asc&page=2&perPage=20" },
+    { name: "category_filter", pathname: "/api/products?categoryId=2&page=1&perPage=20" },
+    {
+      name: "combined_filter",
+      pathname: "/api/products?categoryId=2&q=filters&inStock=1&page=1&perPage=20",
+    },
     { name: "detail", pathname: "/api/products/1" },
   ];
 

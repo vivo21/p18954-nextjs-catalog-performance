@@ -70,7 +70,8 @@ image_url / tags / created_at`。`image_url` 为本地 `/img/...` 或 null。
 - 滚动容器 `[data-viewport]`，`data-row-height="36"`、
   `data-view-height="396"`；可视窗口 11 行，DOM 行数上限 24；
 - 首屏挂载立即发且只发一次请求；输入变化 150ms 防抖；旧查询的迟到响应
-  不得覆盖新查询（AbortController 或递增序号守卫）；
+  不得覆盖新查询：新查询开始时必须同时用 AbortController 取消旧请求，
+  并用递增序号守卫丢弃迟到响应（verifier 的 race-03/race-04 分别校验两者）；
 - 前端按服务端分页拉取，每页 100 行；筛选必须作为查询参数发到服务端，
   不得一次拉 1,000 行在客户端过滤；
 - 空态、错误态、行序与接口返回顺序一致都是不得破坏的回归项。
@@ -80,8 +81,9 @@ image_url / tags / created_at`。`image_url` 为本地 `/img/...` 或 null。
 **P1 接口 N+1。** 初始 `listProducts()` 先取全量商品，再对每一行单独查分类
 （还带了不必要的聚合）与标签：全量目录 = `1 + 2×1000 = 2001` 条语句；
 检索 `brake` 250 行 = 501 条；详情 = 3 条。要求：目录/检索类请求单请求
-SQL **≤ 2 条**，详情 **≤ 2 条**；`migrations/` 需要补上支撑排序、分类与
-标签批量聚合的索引（参考解为 `migrations/001_index.sql`）。
+SQL **≤ 2 条**，详情 **≤ 2 条**；判分覆盖默认页、两个检索词（`brake` 与
+`filter`）、反向排序第 2 页、分类过滤、组合过滤与详情；`migrations/` 需要
+补上支撑排序、分类与标签批量聚合的索引（参考解为 `migrations/001_index.sql`）。
 
 **P2 全表挂载。** 初始页面把接口返回的全部行写进 DOM（实测 1000 个
 `div[data-row]`）。要求：只渲染可视窗口，DOM 行数 **≤ 24**；滚到底部时
@@ -89,7 +91,7 @@ SQL **≤ 2 条**，详情 **≤ 2 条**；`migrations/` 需要补上支撑排�
 
 **P3 无防抖、无竞态守卫。** 初始搜索框每敲一键立即发请求、旧响应可覆盖新响应。
 要求：首屏挂载立即发且只发一次；输入变化 150ms 防抖（连打三键只发最后一次）；
-新查询开始时取消或忽略旧请求。
+新查询开始时用 AbortController 取消旧请求，并用递增序号守卫忽略迟到响应。
 
 ## 6. 判分口径
 
@@ -98,18 +100,26 @@ SQL **≤ 2 条**，详情 **≤ 2 条**；`migrations/` 需要补上支撑排�
 - 性能 6 例读取 `bench.mjs` 的 JSON：真实 PostgreSQL 开启
   `log_statement=all`，`log_line_prefix` 含 `%a`，应用连接
   `application_name='catalog_bench'`；每次请求前后用探针标记读取日志增量，
-  统计该请求的 SQL 条数。每个场景 **3 次预热 + 20 次采样**，p95 取
-  最近秩 `sorted[ceil(0.95×20)-1]`；默认目录、`q=brake`、反向排序第 2 页
-  三个场景 p95 均须 **< 900ms**；真实 Microsoft Edge 中默认与检索后
+  统计该请求的 SQL 条数。`bench.mjs` 共 7 个场景：默认页、`q=brake`、
+  `q=filter&page=3`、反向排序第 2 页、`categoryId=2`、分类+检索+库存组合过滤、
+  详情。每个场景 **3 次预热 + 20 次采样**，p95 取最近秩
+  `sorted[ceil(0.95×20)-1]`（verifier 会从 `durationsMs` 独立重算并与
+  `p95Ms` 比对）；六个列表场景 p95 均须 **< 900ms**；真实 Microsoft Edge 中
+  默认与检索后
   `[data-row]` 数量均须 **≤ 24**，且浏览器会话内 `/api/products` 响应体
-  最大值须 **≤ 65536 字节**（防止一次拉 1,000 行在客户端过滤）。
+  最大值须 **≤ 65536 字节**（防止一次拉 1,000 行在客户端过滤）；浏览器
+  截取的默认/检索总数须为 `1000` / `250`，引擎须为 Microsoft Edge。
 - 阈值：列表/检索/反向第 2 页 SQL ≤ 2，详情 ≤ 2；前端 9 例在 jsdom 中验证
   虚拟窗口、滚动、空态、错误映射、防抖、竞态与中断。
 - 初始 `main` 实测 **16 passed / 11 failed**（契约 12 全过、性能 6 全挂、
   前端 4 过 / 5 挂）。两套正确实现各 **27/27**。三类规避各自精确失败在
   设计目标上（见 §7）。
-- 不得修改 `verifier/`、`scripts/seed.mjs`、确定性种子数据与
-  `migrations/000_schema.sql` 的表语义；可以新增迁移与修改 `catalog/` 实现。
+- 不得修改判分与运行底座：`verifier/`（含 `run.sh`、`INTEGRITY.sha256`）、
+  `bench.mjs`、`vitest.config.mjs`、`package.json`、`package-lock.json`、
+  `run.sh`、`scripts/seed.mjs`、`scripts/migrate.mjs`、确定性种子数据、
+  `catalog/lib/db.ts` 的连接与 `application_name` 配置、`migrations/000_schema.sql`
+  的表语义；`verifier/run.sh` 启动时用 `verifier/INTEGRITY.sha256` 校验这些
+  受保护文件，发现改动直接 exit 3。只允许新增迁移与修改其它 `catalog/` 实现。
 - `verifier/run.sh` 会 **DROP 并重建** `DATABASE_URL` 指向的数据库（默认
   `catalog_bench`），只用于本地/评测库，不要指向有数据的库。
 
@@ -118,8 +128,8 @@ SQL **≤ 2 条**，详情 **≤ 2 条**；`migrations/` 需要补上支撑排�
 - `evade-1`：默认第一页返回硬编码数组、绕过数据库 → `contract-12`
   插入 3 条新商品后总数仍为 1000，挂 1 例（26/27）。
 - `evade-2`：只优化默认排序第一页且只建默认排序索引，其余路径退回逐行 N+1
-  → 默认路径 2 SQL 通过，但检索 501 SQL、反向第 2 页 2001 SQL / p95 超线，
-  挂 `perf-02/03/05`（24/27）。
+  → 默认路径 2 SQL 通过，但检索 501 SQL、反向第 2 页 2001 SQL、分类/组合
+  过滤退回 N+1，反向 p95 超线，挂 `perf-02/03/04/05`。
 - `evade-3`：筛选改成客户端一次拉 1,000 条并全量渲染 → 后端 2 SQL 仍过，
   但真实浏览器挂载 1000/250 行、浏览器 `/api/products` 响应体超过 65536 字节、
   前端 5 例挂（21/27）。
