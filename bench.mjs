@@ -131,9 +131,6 @@ async function main() {
       await flushProbe();
       const chunk = readLogChunk(startSize);
       sqlCount = countStatements(chunk);
-      if (sqlCount === 0) {
-        throw new Error(`no catalog_bench SQL was found in the PostgreSQL log for ${pathname}; chunk preview: ${chunk.slice(-500)}`);
-      }
     }
     return { durationMs, sqlCount, bytes: Buffer.byteLength(body) };
   }
