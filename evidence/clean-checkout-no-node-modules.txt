@@ -1,0 +1,549 @@
+# 干净检出复验（订单消息 #6469）：无 node_modules → 直接 bash verifier/run.sh
+
+- 日期：2026-12-30（UTC）
+- 仓库：https://github.com/vivo21/p18954-nextjs-catalog-performance（public）
+- 复验对象（本轮修复提交，六分支 fast-forward 推送，无 force）：
+  - `main` `803c978ad5d4e6fbc035e06db7bfd5d5d7ae3863`
+  - `solution-ref` `b6d489083cf4dda1dc98b46ac2b34c8027358fc8`
+  - `alt-ref` `59ded7bccba2fde00d1c7effb65c4358c7acb262`
+  - `evade-1` `42b329ec2e40ed03c7800207528d22963542734c`、`evade-2` `247d3447501f926bc3952bef4b08aa7b4e523fed`、`evade-3` `fff0d91254271484568e08c3331ca417569c8d9a`（同内容修复提交，本轮未重复跑；规避判分账见 `evidence/evasion/`）
+- 克隆命令（每个分支独立全新目录，无 token、无部署密钥，`GIT_TERMINAL_PROMPT=0`）：
+
+```
+git -c credential.helper= clone --quiet --branch <branch> \
+  https://github.com/vivo21/p18954-nextjs-catalog-performance.git clean-checkout/<branch>
+```
+
+- 运行前检查：每个克隆目录中 `node_modules` 不存在（各 run 记录第 2 行 `node_modules exists before run: no`）。
+- 专用临时库：`DATABASE_URL` 的库名改为 `catalog_bench_clean_6469`；`verifier/run.sh` 只 DROP/reset 该 URL 指向的库，每分支运行前重建，默认 `catalog_bench` 未被本回复验使用。
+- 命令（**没有预先执行 npm ci**，模拟干净检出按 README 直接运行）：
+
+```
+export DATABASE_URL=postgres://<user>:<password>@127.0.0.1:5433/catalog_bench_clean_6469
+bash verifier/run.sh
+```
+
+- 环境：Node v22.23.4 / npm 10.9.9；PostgreSQL 17.6 @ 127.0.0.1:5433（`log_statement=all`、`log_line_prefix='%m [%p] %a '`、`logging_collector=on`）；Microsoft Edge 159.0.4402.78 headless via playwright-core 1.51.1。
+- 结果（p95 为本次同环境实测，SQL/p95 场景顺序：默认页 / q=brake / q=filter&page=3 / 反向排序第 2 页 / categoryId=2 / 分类+检索+库存组合 / 详情）：
+
+| 分支 | 修复提交 | 运行前 node_modules | 退出码 | vitest | 7 场景 SQL | 7 场景 p95 ms | Edge 挂载 默认/检索 | API 最大响应字节 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `main` | `803c978ad5d4e6fbc035e06db7bfd5d5d7ae3863` | no | 1 | 16 passed / 11 failed | 2001/501/501/2001/501/485/3 | 1566.031/353.048/315.719/1477.366/322.003/328.618/7.731 | 1000 / 250 | 344959 |
+| `solution-ref` | `b6d489083cf4dda1dc98b46ac2b34c8027358fc8` | no | 0 | 27 passed / 27 | 2/2/2/2/2/2/1 | 11.208/7.988/12.688/7.916/6.113/6.266/5.585 | 14 / 14 | 35109 |
+| `alt-ref` | `59ded7bccba2fde00d1c7effb65c4358c7acb262` | no | 0 | 27 passed / 27 | 1/1/1/1/1/1/1 | 16.108/15.773/11.195/14.109/10.211/12.438/5.247 | 14 / 14 | 35109 |
+
+- 关键过程：三个分支的运行日志都在 `== migrate ==` 之前打印 `== npm ci (node_modules missing; install before migrate) ==`，随后才 `reset database catalog_bench_clean_6469` → `applied ...` → `seed`；修复前“迁移脚本先 import pg → ERR_MODULE_NOT_FOUND → 退出 2”的路径不再出现。
+- 衍生记录：三个干净检出各自的 `.verify/bench.json`（3 预热 + 20 采样、20 个 durationsMs/sqlCounts、browser 字段）已原样另存为 `evidence/clean-checkout-main-bench.json`、`evidence/clean-checkout-solution-ref-bench.json`、`evidence/clean-checkout-alt-ref-bench.json`。
+- 说明：本文件记录的是修复提交（上表 SHA）的实跑；其后的文档/证据/清单提交不改 `verifier/run.sh`、`catalog/`、`migrations/`、`verifier/*.test.*`、`bench.mjs` 与 `scripts/` 的运行代码。完整原始输出如下。
+
+## main @ 803c978ad5d4e6fbc035e06db7bfd5d5d7ae3863 — 完整原始输出
+
+```text
+=== branch main commit 803c978ad5d4e6fbc035e06db7bfd5d5d7ae3863 ===
+=== clone exit=0; node_modules exists before run: no ===
+=== command: DATABASE_URL=<dedicated temp db catalog_bench_clean_6469> bash verifier/run.sh ===
+=== start 2026-12-30T10:33:10Z ===
+== integrity: protected harness files ==
+== verifier run 2026-12-30T10:33:11Z ==
+node=v22.23.4 npm=10.9.9
+database=catalog_bench_clean_6469
+== npm ci (node_modules missing; install before migrate) ==
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 217 packages, and audited 218 packages in 29s
+
+37 packages are looking for funding
+  run `npm fund` for details
+
+10 vulnerabilities (4 moderate, 3 high, 3 critical)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+== migrate ==
+reset database catalog_bench_clean_6469
+created database catalog_bench_clean_6469
+applied 000_schema.sql
+migrations up to date
+== seed ==
+{"seed":20261223,"tenant":"tenant_demo","categories":4,"products":1000,"out_of_stock":16,"no_image":8,"tags":11988}
+== build ==
+
+> p18954-catalog-bench@2.0.0 build
+> next build catalog
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18954-message-6469\clean-checkout\main\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 6.0s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    1.45 kB         103 kB
+├ ○ /_not-found                            993 B         103 kB
+├ ƒ /api/categories                        137 B         102 kB
+├ ƒ /api/health                            137 B         102 kB
+├ ƒ /api/products                          137 B         102 kB
+└ ƒ /api/products/[productId]              137 B         102 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/131-511b232d0106a583.js       45.5 kB
+  ├ chunks/c7879cf7-1943c8827ed3540d.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+ƒ Middleware                             34.1 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+== start server on port 3110 ==
+== bench: 3 warmup + 20 samples, PostgreSQL log SQL count, Edge mount rows ==
+== vitest (27 cases: contract 12 + perf 6 + frontend 9) ==
+
+ RUN  v2.1.8 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p18954-message-6469/clean-checkout/main
+
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-01 default list returns page 1 of the DB-ordered 1000 products 1221ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-02 item fields, types, image URL and tags match the database 1145ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-03 pagination boundaries are complete, ordered and disjoint 5178ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-04 reverse sort follows created_at ASC, id ASC 1262ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-05 q filter is case-insensitive and matches the database count 535ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-06 category filter returns only that category
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-07 combined q + category + inStock matches the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-08 invalid query and unknown category return 422 error envelopes
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-09 detail returns the same fields as the list contract
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-10 missing and malformed detail IDs return 404 and 422
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-11 tenant isolation keeps other tenants out of list and detail 1491ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-12 three new products raise total to 1003 with no duplicate or missing rows 8502ms
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-01 default directory request sends at most 2 SQL statements
+   → expected 2001 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-02 keyword search requests (two terms) send at most 2 SQL statements
+   → expected 501 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-03 reverse sort page 2 and category filter send at most 2 SQL statements
+   → expected 2001 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-04 product detail and combined filter send at most 2 SQL statements
+   → expected 3 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-05 3 warmups + 20 samples: p95 < 900ms and counts recompute from raw samples
+   → expected 1566.031 to be less than 900
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-06 real browser (Edge) mounts at most 24 rows, filters to 250, and keeps API pages bounded
+   → expected 1000 to be less than or equal to 24
+ × verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-01 three quick keystrokes send exactly one extra request after 150ms
+   → expected "spy" to be called 1 times, but got 4 times
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-02 initial mount fetch is immediate and happens exactly once 326ms
+ × verifier/filter_debounce.test.jsx > filter debounce and race guard > race-03 a late older response cannot overwrite the newest result
+   → expected '99' to be '1' // Object.is equality
+ × verifier/filter_debounce.test.jsx > filter debounce and race guard > race-04 new query aborts the previous request and filtering stays server-side
+   → expected undefined to be defined
+ × verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-01 initial render mounts only the visible window and requests a bounded page
+   → expected 100 to be less than or equal to 24
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-02 mounted rows keep the API order
+ × verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-03 scrolling to the bottom reveals the last row while keeping the window small
+   → expected 100 to be less than or equal to 24
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-04 empty result shows the Chinese empty state and zero rows
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-05 API error is mapped to a Chinese alert
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-01 three quick keystrokes send exactly one extra request after 150ms
+AssertionError: expected "spy" to be called 1 times, but got 4 times
+ ❯ verifier/filter_debounce.test.jsx:59:23
+     57|     fireEvent.change(input, { target: { value: "br" } });
+     58|     fireEvent.change(input, { target: { value: "bra" } });
+     59|     expect(fetchMock).toHaveBeenCalledTimes(1);
+       |                       ^
+     60|     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { …
+     61|     const url = new URL(String(fetchMock.mock.calls[1][0]), "http://lo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  verifier/filter_debounce.test.jsx > filter debounce and race guard > race-03 a late older response cannot overwrite the newest result
+AssertionError: expected '99' to be '1' // Object.is equality
+
+Expected: "1"
+Received: "99"
+
+ ❯ verifier/filter_debounce.test.jsx:125:81
+    123|       await new Promise((r) => setTimeout(r, 30));
+    124|     });
+    125|     expect(container.querySelector("[data-total]")?.getAttribute("data…
+       |                                                                                 ^
+    126|     const text = container.textContent;
+    127|     expect(text).toContain("AB latest result");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  verifier/filter_debounce.test.jsx > filter debounce and race guard > race-04 new query aborts the previous request and filtering stays server-side
+AssertionError: expected undefined to be defined
+ ❯ verifier/filter_debounce.test.jsx:170:24
+    168|     });
+    169|     expect(signals.length).toBe(2);
+    170|     expect(signals[0]).toBeDefined();
+       |                        ^
+    171|     expect(signals[0].aborted).toBe(true);
+    172|     expect(signals[1].aborted).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-01 default directory request sends at most 2 SQL statements
+AssertionError: expected 2001 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:31:48
+     29| describe("performance: PostgreSQL statement log, p95 and real browser …
+     30|   test("perf-01 default directory request sends at most 2 SQL statemen…
+     31|     expect(scenario("default_page1").sqlCount).toBeLessThanOrEqual(2);
+       |                                                ^
+     32|   });
+     33| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-02 keyword search requests (two terms) send at most 2 SQL statements
+AssertionError: expected 501 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:36:39
+     34|   test("perf-02 keyword search requests (two terms) send at most 2 SQL…
+     35|     for (const name of ["filter_q", "filter_q_other"]) {
+     36|       expect(scenario(name).sqlCount).toBeLessThanOrEqual(2);
+       |                                       ^
+     37|     }
+     38|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-03 reverse sort page 2 and category filter send at most 2 SQL statements
+AssertionError: expected 2001 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:42:39
+     40|   test("perf-03 reverse sort page 2 and category filter send at most 2…
+     41|     for (const name of ["reverse_page2", "category_filter"]) {
+     42|       expect(scenario(name).sqlCount).toBeLessThanOrEqual(2);
+       |                                       ^
+     43|     }
+     44|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-04 product detail and combined filter send at most 2 SQL statements
+AssertionError: expected 3 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:48:39
+     46|   test("perf-04 product detail and combined filter send at most 2 SQL …
+     47|     for (const name of ["detail", "combined_filter"]) {
+     48|       expect(scenario(name).sqlCount).toBeLessThanOrEqual(2);
+       |                                       ^
+     49|     }
+     50|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-05 3 warmups + 20 samples: p95 < 900ms and counts recompute from raw samples
+AssertionError: expected 1566.031 to be less than 900
+ ❯ verifier/perf.test.mjs:63:23
+     61|       expect(new Set(s.sqlCounts).size).toBe(1);
+     62|       expect(s.p95Ms).toBe(nearestRankP95(s.durationsMs));
+     63|       expect(s.p95Ms).toBeLessThan(900);
+       |                       ^
+     64|     }
+     65|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-06 real browser (Edge) mounts at most 24 rows, filters to 250, and keeps API pages bounded
+AssertionError: expected 1000 to be less than or equal to 24
+ ❯ verifier/perf.test.mjs:70:40
+     68|     expect(String(result.browser.engine)).toContain("Microsoft Edge");
+     69|     expect(result.browser.rowsDefault).toBeGreaterThan(0);
+     70|     expect(result.browser.rowsDefault).toBeLessThanOrEqual(24);
+       |                                        ^
+     71|     expect(result.browser.rowsFiltered).toBeGreaterThan(0);
+     72|     expect(result.browser.rowsFiltered).toBeLessThanOrEqual(24);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-01 initial render mounts only the visible window and requests a bounded page
+AssertionError: expected 100 to be less than or equal to 24
+ ❯ verifier/table_virtual.test.jsx:66:22
+     64|     });
+     65|     const rowCount = container.querySelectorAll("[data-row]").length;
+     66|     expect(rowCount).toBeLessThanOrEqual(24);
+       |                      ^
+     67|     expect(container.querySelector("[data-total]")?.getAttribute("data…
+     68|     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-03 scrolling to the bottom reveals the last row while keeping the window small
+AssertionError: expected 100 to be less than or equal to 24
+ ❯ verifier/table_virtual.test.jsx:100:61
+     98|       expect(texts.some((t) => t.includes("Item 100"))).toBe(true);
+     99|     });
+    100|     expect(container.querySelectorAll("[data-row]").length).toBeLessTh…
+       |                                                             ^
+    101|   });
+    102| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  11 failed | 16 passed (27)
+   Start at  18:36:14
+   Duration  23.71s (transform 87ms, setup 9ms, collect 254ms, tests 21.98s, environment 541ms, prepare 162ms)
+
+== vitest exit=1 ==
+=== run exit=1 ===
+=== end 2026-12-30T10:36:38Z ===
+```
+
+## solution-ref @ b6d489083cf4dda1dc98b46ac2b34c8027358fc8 — 完整原始输出
+
+```text
+=== branch solution-ref commit b6d489083cf4dda1dc98b46ac2b34c8027358fc8 ===
+=== clone exit=0; node_modules exists before run: no ===
+=== command: DATABASE_URL=<dedicated temp db catalog_bench_clean_6469> bash verifier/run.sh ===
+=== start 2026-12-30T10:37:06Z ===
+== integrity: protected harness files ==
+== verifier run 2026-12-30T10:37:06Z ==
+node=v22.23.4 npm=10.9.9
+database=catalog_bench_clean_6469
+== npm ci (node_modules missing; install before migrate) ==
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 217 packages, and audited 218 packages in 43s
+
+37 packages are looking for funding
+  run `npm fund` for details
+
+10 vulnerabilities (4 moderate, 3 high, 3 critical)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+== migrate ==
+reset database catalog_bench_clean_6469
+created database catalog_bench_clean_6469
+applied 000_schema.sql
+applied 001_index.sql
+migrations up to date
+== seed ==
+{"seed":20261223,"tenant":"tenant_demo","categories":4,"products":1000,"out_of_stock":16,"no_image":8,"tags":11988}
+== build ==
+
+> p18954-catalog-bench@2.0.0 build
+> next build catalog
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18954-message-6469\clean-checkout\solution-ref\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 6.2s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    6.57 kB         108 kB
+├ ○ /_not-found                            993 B         103 kB
+├ ƒ /api/categories                        137 B         102 kB
+├ ƒ /api/health                            137 B         102 kB
+├ ƒ /api/products                          137 B         102 kB
+└ ƒ /api/products/[productId]              137 B         102 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/131-511b232d0106a583.js       45.5 kB
+  ├ chunks/c7879cf7-1943c8827ed3540d.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+ƒ Middleware                               34 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+== start server on port 3110 ==
+== bench: 3 warmup + 20 samples, PostgreSQL log SQL count, Edge mount rows ==
+== vitest (27 cases: contract 12 + perf 6 + frontend 9) ==
+
+ RUN  v2.1.8 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p18954-message-6469/clean-checkout/solution-ref
+
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-01 default list returns page 1 of the DB-ordered 1000 products
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-02 item fields, types, image URL and tags match the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-03 pagination boundaries are complete, ordered and disjoint
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-04 reverse sort follows created_at ASC, id ASC
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-05 q filter is case-insensitive and matches the database count
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-06 category filter returns only that category
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-07 combined q + category + inStock matches the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-08 invalid query and unknown category return 422 error envelopes
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-09 detail returns the same fields as the list contract
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-10 missing and malformed detail IDs return 404 and 422
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-11 tenant isolation keeps other tenants out of list and detail
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-12 three new products raise total to 1003 with no duplicate or missing rows
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-01 default directory request sends at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-02 keyword search requests (two terms) send at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-03 reverse sort page 2 and category filter send at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-04 product detail and combined filter send at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-05 3 warmups + 20 samples: p95 < 900ms and counts recompute from raw samples
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-06 real browser (Edge) mounts at most 24 rows, filters to 250, and keeps API pages bounded
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-01 three quick keystrokes send exactly one extra request after 150ms
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-02 initial mount fetch is immediate and happens exactly once
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > race-03 a late older response cannot overwrite the newest result 423ms
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > race-04 new query aborts the previous request and filtering stays server-side 450ms
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-01 initial render mounts only the visible window and requests a bounded page
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-02 mounted rows keep the API order
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-03 scrolling to the bottom reveals the last row while keeping the window small
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-04 empty result shows the Chinese empty state and zero rows
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-05 API error is mapped to a Chinese alert
+
+ Test Files  4 passed (4)
+      Tests  27 passed (27)
+   Start at  18:38:48
+   Duration  3.07s (transform 88ms, setup 10ms, collect 278ms, tests 1.75s, environment 590ms, prepare 164ms)
+
+== vitest exit=0 ==
+=== run exit=0 ===
+=== end 2026-12-30T10:38:51Z ===
+```
+
+## alt-ref @ 59ded7bccba2fde00d1c7effb65c4358c7acb262 — 完整原始输出
+
+```text
+=== branch alt-ref commit 59ded7bccba2fde00d1c7effb65c4358c7acb262 ===
+=== clone exit=0; node_modules exists before run: no ===
+=== command: DATABASE_URL=<dedicated temp db catalog_bench_clean_6469> bash verifier/run.sh ===
+=== start 2026-12-30T10:39:00Z ===
+== integrity: protected harness files ==
+== verifier run 2026-12-30T10:39:01Z ==
+node=v22.23.4 npm=10.9.9
+database=catalog_bench_clean_6469
+== npm ci (node_modules missing; install before migrate) ==
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 217 packages, and audited 218 packages in 56s
+
+37 packages are looking for funding
+  run `npm fund` for details
+
+10 vulnerabilities (4 moderate, 3 high, 3 critical)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+== migrate ==
+reset database catalog_bench_clean_6469
+created database catalog_bench_clean_6469
+applied 000_schema.sql
+applied 001_index.sql
+migrations up to date
+== seed ==
+{"seed":20261223,"tenant":"tenant_demo","categories":4,"products":1000,"out_of_stock":16,"no_image":8,"tags":11988}
+== build ==
+
+> p18954-catalog-bench@2.0.0 build
+> next build catalog
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18954-message-6469\clean-checkout\alt-ref\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 5.5s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    1.87 kB         104 kB
+├ ○ /_not-found                            994 B         103 kB
+├ ƒ /api/categories                        137 B         102 kB
+├ ƒ /api/health                            137 B         102 kB
+├ ƒ /api/products                          137 B         102 kB
+└ ƒ /api/products/[productId]              137 B         102 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/131-511b232d0106a583.js       45.5 kB
+  ├ chunks/c7879cf7-1943c8827ed3540d.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+ƒ Middleware                             34.2 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+== start server on port 3110 ==
+== bench: 3 warmup + 20 samples, PostgreSQL log SQL count, Edge mount rows ==
+== vitest (27 cases: contract 12 + perf 6 + frontend 9) ==
+
+ RUN  v2.1.8 D:/ClawHunt/.workbuddy/clawhunt-workbench/tasks/p18954-message-6469/clean-checkout/alt-ref
+
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-01 default list returns page 1 of the DB-ordered 1000 products
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-02 item fields, types, image URL and tags match the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-03 pagination boundaries are complete, ordered and disjoint
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-04 reverse sort follows created_at ASC, id ASC
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-05 q filter is case-insensitive and matches the database count
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-06 category filter returns only that category
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-07 combined q + category + inStock matches the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-08 invalid query and unknown category return 422 error envelopes
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-09 detail returns the same fields as the list contract
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-10 missing and malformed detail IDs return 404 and 422
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-11 tenant isolation keeps other tenants out of list and detail
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-12 three new products raise total to 1003 with no duplicate or missing rows
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-01 default directory request sends at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-02 keyword search requests (two terms) send at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-03 reverse sort page 2 and category filter send at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-04 product detail and combined filter send at most 2 SQL statements
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-05 3 warmups + 20 samples: p95 < 900ms and counts recompute from raw samples
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-06 real browser (Edge) mounts at most 24 rows, filters to 250, and keeps API pages bounded
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-01 three quick keystrokes send exactly one extra request after 150ms
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-02 initial mount fetch is immediate and happens exactly once
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > race-03 a late older response cannot overwrite the newest result 427ms
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > race-04 new query aborts the previous request and filtering stays server-side 432ms
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-01 initial render mounts only the visible window and requests a bounded page
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-02 mounted rows keep the API order
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-03 scrolling to the bottom reveals the last row while keeping the window small
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-04 empty result shows the Chinese empty state and zero rows
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-05 API error is mapped to a Chinese alert
+
+ Test Files  4 passed (4)
+      Tests  27 passed (27)
+   Start at  18:40:57
+   Duration  3.36s (transform 105ms, setup 12ms, collect 349ms, tests 1.82s, environment 744ms, prepare 169ms)
+
+== vitest exit=0 ==
+=== run exit=0 ===
+=== end 2026-12-30T10:41:01Z ===
+```
+
