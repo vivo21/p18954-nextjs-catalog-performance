@@ -1,0 +1,146 @@
+=== branch evade-2 commit 523edacc552a74cdbb7c231e16edbcda49c1c405 ===
+=== start 2026-12-30T06:45:17Z ===
+== integrity: protected harness files ==
+== verifier run 2026-12-30T06:45:17Z ==
+node=v22.23.4 npm=10.9.9
+database=catalog_bench
+== migrate ==
+reset database catalog_bench
+created database catalog_bench
+applied 000_schema.sql
+applied 001_index.sql
+migrations up to date
+== seed ==
+{"seed":20261223,"tenant":"tenant_demo","categories":4,"products":1000,"out_of_stock":16,"no_image":8,"tags":11988}
+== build ==
+
+> p18954-catalog-bench@2.0.0 build
+> next build catalog
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 4.6s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    6.57 kB         108 kB
+├ ○ /_not-found                            993 B         103 kB
+├ ƒ /api/categories                        137 B         102 kB
+├ ƒ /api/health                            137 B         102 kB
+├ ƒ /api/products                          137 B         102 kB
+└ ƒ /api/products/[productId]              137 B         102 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/131-d9343723712e4d26.js       45.7 kB
+  ├ chunks/c7879cf7-b5ab1053c1d9a2e7.js  54.2 kB
+  └ other shared chunks (total)          1.95 kB
+
+
+ƒ Middleware                             34.2 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+== start server on port 3110 ==
+== bench: 3 warmup + 20 samples, PostgreSQL log SQL count, Edge mount rows ==
+== vitest (27 cases: contract 12 + perf 6 + frontend 9) ==
+
+ RUN  v2.1.8 D:/ClawHunt/deliverables/p18954-nextjs-catalog-performance
+
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-01 default list returns page 1 of the DB-ordered 1000 products
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-02 item fields, types, image URL and tags match the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-03 pagination boundaries are complete, ordered and disjoint 3312ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-04 reverse sort follows created_at ASC, id ASC 1083ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-05 q filter is case-insensitive and matches the database count 550ms
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-06 category filter returns only that category
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-07 combined q + category + inStock matches the database
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-08 invalid query and unknown category return 422 error envelopes
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-09 detail returns the same fields as the list contract
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-10 missing and malformed detail IDs return 404 and 422
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-11 tenant isolation keeps other tenants out of list and detail
+ ✓ verifier/product_contract.test.mjs > product contract (PostgreSQL catalog_bench) > contract-12 three new products raise total to 1003 with no duplicate or missing rows 1123ms
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-01 default directory request sends at most 2 SQL statements
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-02 keyword search requests (two terms) send at most 2 SQL statements
+   → expected 501 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-03 reverse sort page 2 and category filter send at most 2 SQL statements
+   → expected 2001 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-04 product detail and combined filter send at most 2 SQL statements
+   → expected 485 to be less than or equal to 2
+ × verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-05 3 warmups + 20 samples: p95 < 900ms and counts recompute from raw samples
+   → expected 1099.708 to be less than 900
+ ✓ verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-06 real browser (Edge) mounts at most 24 rows, filters to 250, and keeps API pages bounded
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-01 three quick keystrokes send exactly one extra request after 150ms
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > debounce-02 initial mount fetch is immediate and happens exactly once
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > race-03 a late older response cannot overwrite the newest result 412ms
+ ✓ verifier/filter_debounce.test.jsx > filter debounce and race guard > race-04 new query aborts the previous request and filtering stays server-side 432ms
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-01 initial render mounts only the visible window and requests a bounded page
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-02 mounted rows keep the API order
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-03 scrolling to the bottom reveals the last row while keeping the window small
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-04 empty result shows the Chinese empty state and zero rows
+ ✓ verifier/table_virtual.test.jsx > virtual table (jsdom) > virtual-05 API error is mapped to a Chinese alert
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-02 keyword search requests (two terms) send at most 2 SQL statements
+AssertionError: expected 501 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:36:39
+     34|   test("perf-02 keyword search requests (two terms) send at most 2 SQL…
+     35|     for (const name of ["filter_q", "filter_q_other"]) {
+     36|       expect(scenario(name).sqlCount).toBeLessThanOrEqual(2);
+       |                                       ^
+     37|     }
+     38|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-03 reverse sort page 2 and category filter send at most 2 SQL statements
+AssertionError: expected 2001 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:42:39
+     40|   test("perf-03 reverse sort page 2 and category filter send at most 2…
+     41|     for (const name of ["reverse_page2", "category_filter"]) {
+     42|       expect(scenario(name).sqlCount).toBeLessThanOrEqual(2);
+       |                                       ^
+     43|     }
+     44|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-04 product detail and combined filter send at most 2 SQL statements
+AssertionError: expected 485 to be less than or equal to 2
+ ❯ verifier/perf.test.mjs:48:39
+     46|   test("perf-04 product detail and combined filter send at most 2 SQL …
+     47|     for (const name of ["detail", "combined_filter"]) {
+     48|       expect(scenario(name).sqlCount).toBeLessThanOrEqual(2);
+       |                                       ^
+     49|     }
+     50|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  verifier/perf.test.mjs > performance: PostgreSQL statement log, p95 and real browser rows > perf-05 3 warmups + 20 samples: p95 < 900ms and counts recompute from raw samples
+AssertionError: expected 1099.708 to be less than 900
+ ❯ verifier/perf.test.mjs:63:23
+     61|       expect(new Set(s.sqlCounts).size).toBe(1);
+     62|       expect(s.p95Ms).toBe(nearestRankP95(s.durationsMs));
+     63|       expect(s.p95Ms).toBeLessThan(900);
+       |                       ^
+     64|     }
+     65|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  4 failed | 23 passed (27)
+   Start at  14:46:57
+   Duration  9.49s (transform 108ms, setup 10ms, collect 273ms, tests 8.25s, environment 554ms, prepare 155ms)
+
+== vitest exit=1 ==
+=== run exit=1 ===
