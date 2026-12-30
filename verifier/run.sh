@@ -32,7 +32,7 @@ trap 'kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || 
 
 READY=0
 for _ in $(seq 1 100); do
-  if curl -sf "$BENCH_BASE_URL/api/categories" >/dev/null 2>&1; then
+  if curl -sf "$BENCH_BASE_URL/api/health" >/dev/null 2>&1; then
     READY=1
     break
   fi
