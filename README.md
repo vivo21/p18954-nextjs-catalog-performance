@@ -26,18 +26,29 @@
 | 完整原始证据 | `evidence/`（六分支 run / bench / 截图 / 种子 / 版本 / fresh clone） |
 | 校验清单 | `MANIFEST.sha256`、`verifier/MANIFEST.sha256` |
 
-## 快速跑通
+## 快速跑通（干净检出，无 node_modules）
 
 ```bash
+git clone https://github.com/vivo21/p18954-nextjs-catalog-performance.git
+cd p18954-nextjs-catalog-performance
 export DATABASE_URL=postgres://postgres:clawhunt123@127.0.0.1:5433/catalog_bench
-bash verifier/run.sh
+npm ci                       # 必须先装依赖：scripts/migrate.mjs 会 import "pg"
+bash verifier/run.sh         # 若 node_modules 不存在，脚本也会在迁移前自动执行 npm ci
 ```
 
-`verifier/run.sh` 先按 `verifier/INTEGRITY.sha256` 校验判分底座，再重置
-`catalog_bench`、应用当前分支迁移、重灌种子、清空 Next 缓存后构建、在 3110
-启动、运行 `bench.mjs`（7 个场景，各 3 预热 + 20 采样）再跑 27 例 vitest。
-基线预期 exit 1（16 过 / 11 挂），`solution-ref` 与 `alt-ref` 预期 exit 0
-（27/27）。
+手动分步时顺序固定为：`npm ci` → `node scripts/migrate.mjs --reset` →
+`node scripts/seed.mjs` → `npm run build` → 启动 3110 → `node bench.mjs` →
+`npx vitest run`；不要跳过 `npm ci` 直接运行迁移脚本。
+
+若要多库并行或做一次性复验，把 URL 末尾库名换成专用临时库（例如
+`catalog_bench_clean_6469`）；`run.sh` 只会 DROP 重建该 URL 指向的库。
+
+`verifier/run.sh` 先按 `verifier/INTEGRITY.sha256` 校验判分底座；随后在迁移前
+检查 `node_modules`，缺失就先 `npm ci`（缺依赖时 exit 2，不会带着错误进入
+迁移）；再重置目标库、应用当前分支迁移、重灌种子、清空 Next 缓存后构建、
+在 3110 启动、运行 `bench.mjs`（7 个场景，各 3 预热 + 20 采样）再跑 27 例
+vitest。基线在本机 exit 1（16 过 / 11 挂），`solution-ref` 与 `alt-ref`
+在本机 exit 0（27/27）。
 
 ## 本轮实跑（2026-12-30，最终运行时 commit）
 
