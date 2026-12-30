@@ -2,6 +2,17 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+echo "== integrity: protected harness files =="
+if [ -f verifier/INTEGRITY.sha256 ]; then
+  sha256sum -c verifier/INTEGRITY.sha256 --quiet || {
+    echo "integrity check failed: protected harness files were modified (see TASK.md §6)";
+    exit 3;
+  }
+else
+  echo "integrity check failed: verifier/INTEGRITY.sha256 is missing";
+  exit 3
+fi
+
 export DATABASE_URL="${DATABASE_URL:-postgres://postgres:clawhunt123@127.0.0.1:5433/catalog_bench}"
 export BENCH_BASE_URL="${BENCH_BASE_URL:-http://127.0.0.1:3110}"
 PORT="${PORT:-3110}"
