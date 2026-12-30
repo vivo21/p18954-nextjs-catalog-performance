@@ -120,3 +120,46 @@
   §2 所列运行时 commit 的同一次顺序运行。
 - V1 的旧证据与旧分支提交保留在 git 历史与标签 `v1-inmemory-*` 中；
   本轮没有 force push，没有重写或删除已有历史。
+
+## 6. 订单消息 #6469 处理（2026-12-30）
+
+- 买家 #6469 核实：① 属实。修复前 `verifier/run.sh` 把 `npm ci` 放在
+  migrate/seed 之后；干净检出直接运行时 `scripts/migrate.mjs` 先 `import "pg"`，
+  报 `ERR_MODULE_NOT_FOUND` 并 exit 2；旧 `evidence/fresh-clone.txt` 确实先单独
+  执行了 `npm ci`。② AC3 独立工程师复核记录仍未提供（现有
+  `INDEPENDENT_REVIEW.md` 是独立 AI 复核）。900ms 阈值说明属实。
+- ① 已落实（六分支 fast-forward 推送，无 force）：
+  - `verifier/run.sh`：`node_modules` 缺失时的 `npm ci` 移到 `== migrate ==`
+    之前；缺依赖时安装失败 exit 2，不再带着错误进入迁移。
+  - `README.md`、`TASK.md §8`：快速启动明确 `npm ci` 在 `bash verifier/run.sh`
+    之前；手动分步顺序写明 `npm ci` → `node scripts/migrate.mjs --reset` →
+    `node scripts/seed.mjs` → `npm run build` → 启动 3110 → `node bench.mjs` →
+    `npx vitest run`；写明脚本会在迁移前自动安装；增加专用临时库说明。
+  - 清单同步：`verifier/MANIFEST.sha256` 与六个分支根 `MANIFEST.sha256`
+    在本轮重算，`sha256sum -c` 全 OK（各分支结果见任务目录
+    `message-result.json`）。
+  - 证据：`evidence/clean-checkout-no-node-modules.txt` 与
+    `evidence/clean-checkout-{main,solution-ref,alt-ref}-bench.json`。三个独立
+    匿名全新克隆运行前都确认无 `node_modules`，使用专用临时库
+    `catalog_bench_clean_6469`，未预先 `npm ci` 而直接执行
+    `bash verifier/run.sh`：`main@803c978` `16 passed / 11 failed` exit 1；
+    `solution-ref@b6d4890` `27 passed` exit 0；`alt-ref@59ded7b` `27 passed`
+    exit 0。三个日志都在 migrate 之前出现
+    `== npm ci (node_modules missing; install before migrate) ==`。
+  - 本轮修复提交：main `803c978ad5d4e6fbc035e06db7bfd5d5d7ae3863`、
+    solution-ref `b6d489083cf4dda1dc98b46ac2b34c8027358fc8`、
+    alt-ref `59ded7bccba2fde00d1c7effb65c4358c7acb262`、
+    evade-1 `42b329ec2e40ed03c7800207528d22963542734c`、
+    evade-2 `247d3447501f926bc3952bef4b08aa7b4e523fed`、
+    evade-3 `fff0d91254271484568e08c3331ca417569c8d9a`。其后的文档/证据/清单
+    提交不改 `verifier/run.sh`、`catalog/`、`migrations/`、`verifier/*.test.*`、
+    `bench.mjs` 与 `scripts/` 的运行代码。
+- 900ms：已在 `README.md`、`BASELINE.md`、`TASK.md §6` 注明——900ms 是判分
+  阈值（`perf-05` 要求 6 个列表场景 p95 < 900ms 才通过），不是要求基线超过
+  900ms；复验方本机基线默认页 P95 464.318ms 时，2001 条 SQL 与挂载 1000 行
+  仍失败，不需要也不应人为延时。判分口径未改。
+- ② AC3 人工复核：截至本轮，仓库、订单线程与工作台均无 p18954 本版的真人
+  工程师设计复核/签批记录；本会话未伪造、未代写、未代签、未用 AI 复核冒充。
+  现有 `INDEPENDENT_REVIEW.md` 的独立 AI 复核标识保留。仍需未参与实现的真人
+  工程师对固定最终版本完成复核并出具角色/日期/受审提交/范围/发现/结论
+  （可脱敏）。交接见任务目录 `human-review-handover.md` / `human-review.json`。

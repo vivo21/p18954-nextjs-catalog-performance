@@ -78,6 +78,16 @@ p95 口径：对 20 个样本升序排序后取 `sorted[ceil(0.95×20)-1]`（第
   与 `debounce-01`、`race-03`、`race-04`、`virtual-01`、`virtual-03`；
   后端 7 场景 SQL 2/2/2/2/2/2/1 仍过。
 
+## 900ms 阈值说明（#6469 补充）
+
+900ms 是 `perf-05` 的判分阈值（6 个列表场景 p95 < 900ms 才通过），不是要求
+基线必须超过 900ms。基线可移植的失败依据是单请求 SQL（默认页 2001、检索 501、
+反向第 2 页 2001 等）与真实挂载行数（默认 1000、检索 250）；本机默认页 p95
+1096.157ms 只是这台机器的测量值。复验方 2026-12-30 #6469 报告其本机默认页
+P95 464.318ms（低于 900ms），但 2001 条 SQL 与挂载 1000 行仍失败；因此不应
+为了让基线落在阈值外而人为延时。快机上 `perf-05` 可能对基线通过，但
+`perf-01..04` 与 `perf-06` 仍失败，基线判分账以 SQL 与挂载断言为准。
+
 ## 判分器加固（本轮）
 
 - `verifier/run.sh` 启动时执行
@@ -106,17 +116,34 @@ p95 口径：对 20 个样本升序排序后取 `sorted[ceil(0.95×20)-1]`（第
 412/414 行；`maxApiResponseBytes` 在 428 行（`evasion-3` 因浏览器只发 1 次
 API 请求在 423 行）。截图 sha256 见 `MANIFEST.sha256`。
 
+## 干净检出复验（#6469，2026-12-30，专用临时库）
+
+`evidence/clean-checkout-no-node-modules.txt` 记录三个独立匿名全新克隆在确认无
+`node_modules` 后直接执行 `bash verifier/run.sh` 的原始输出与退出码；使用专用
+临时库 `catalog_bench_clean_6469`，脚本在 `== migrate ==` 之前自动执行
+`== npm ci (node_modules missing; install before migrate) ==`：
+
+| 分支 | 修复提交 | 运行前 node_modules | verifier | 7 场景 SQL | 7 场景 p95 ms | Edge 挂载 默认/检索 | API 最大字节 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `main` | `803c978` | 无 | 16 passed / 11 failed，exit 1 | 2001/501/501/2001/501/485/3 | 1566.031/353.048/315.719/1477.366/322.003/328.618/7.731 | 1000 / 250 | 344959 |
+| `solution-ref` | `b6d4890` | 无 | 27 passed，exit 0 | 2/2/2/2/2/2/1 | 11.208/7.988/12.688/7.916/6.113/6.266/5.585 | 14 / 14 | 35109 |
+| `alt-ref` | `59ded7b` | 无 | 27 passed，exit 0 | 1/1/1/1/1/1/1 | 16.108/15.773/11.195/14.109/10.211/12.438/5.247 | 14 / 14 | 35109 |
+
+衍生 JSON：`evidence/clean-checkout-{main,solution-ref,alt-ref}-bench.json`
+（3 预热 + 20 采样、20 个 durationsMs/sqlCounts、browser 字段）。
+
 ## 复现
 
 ```bash
 export DATABASE_URL=postgres://postgres:clawhunt123@127.0.0.1:5433/catalog_bench
+npm ci    # 干净检出先装依赖（scripts/migrate.mjs import "pg"）；或直接运行 run.sh 由其在迁移前自动安装
 # 前提：PostgreSQL 17.6 已在 127.0.0.1:5433 启动，且：
 #   ALTER SYSTEM SET log_statement='all';
 #   ALTER SYSTEM SET log_line_prefix='%m [%p] %a ';
 #   ALTER SYSTEM SET logging_collector='on';
 #   ALTER SYSTEM SET log_filename='postgresql.log';
 # 并重启/重载相应配置后：
-git checkout main && bash verifier/run.sh           # 16 passed / 11 failed, exit 1
+git checkout main && bash verifier/run.sh           # 本机 16 passed / 11 failed, exit 1；快机 perf-05 可能通过，但 SQL/挂载仍失败
 git checkout solution-ref && bash verifier/run.sh   # 27 passed, exit 0
 git checkout alt-ref && bash verifier/run.sh        # 27 passed, exit 0
 git checkout evade-1 && bash verifier/run.sh        # 26 passed / 1 failed, exit 1
