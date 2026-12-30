@@ -1,0 +1,32 @@
+﻿date=2026-12-30 14:48:42 +08:00
+platform=Microsoft Windows NT 10.0.26300.0
+node=v22.23.4
+npm=10.9.9
+git_main=f5d6d6c28f55f3a4214ce4a9d7c8d9325a760bae
+git_solution-ref=48a5013b6c6f8df2cebac904453e4137006dd9dd
+git_alt-ref=a1f0e5f7a1795c21ebf2de4a0db14f32762ad1a6
+git_evade-1=8bb617dd632194efb690afe33d76ce4bfd6f60cb
+git_evade-2=523edacc552a74cdbb7c231e16edbcda49c1c405
+git_evade-3=d69ec7f3baa6decd438c1b3e0f2f8311e8049233
+edge_product_version=159.0.4402.78
+--- node_modules versions ---
+next=15.5.31
+react=19.0.0
+react-dom=19.0.0
+pg=8.13.1
+typescript=5.7.2
+vitest=2.1.8
+jsdom=26.0.0
+playwright-core=1.51.1
+@tanstack/react-virtual=3.13.18
+@testing-library/react=16.1.0
+@testing-library/dom=10.4.0
+@vitejs/plugin-react=4.3.4
+--- PostgreSQL 17.6 settings ---
+server_version=17.6
+D:/pgsql/data
+log
+postgresql.log
+on
+all
+%m [%p] %a 
