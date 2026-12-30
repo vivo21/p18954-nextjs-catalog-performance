@@ -1,12 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getProductById } from "../../../../lib/catalog";
+import { jsonError } from "../../../../lib/api-response";
 import { resolveTenantFromRequest } from "../../../../lib/tenant";
 
 export const dynamic = "force-dynamic";
-
-function errorResponse(status: number, code: string, message: string) {
-  return NextResponse.json({ error: { code, message } }, { status });
-}
+const errorResponse = jsonError;
 
 export async function GET(
   request: NextRequest,
