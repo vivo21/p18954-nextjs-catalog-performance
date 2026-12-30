@@ -22,15 +22,17 @@ echo "== verifier run $(date -u +%FT%TZ) =="
 echo "node=$(node -v) npm=$(npm -v)"
 echo "database=$(node -e "console.log(new URL(process.env.DATABASE_URL).pathname.replace(/^\//,''))")"
 
+# A clean checkout has no node_modules. scripts/migrate.mjs imports "pg",
+# so dependencies must be installed before migrate/seed (not after them).
+if [ ! -d node_modules ]; then
+  echo "== npm ci (node_modules missing; install before migrate) =="
+  npm ci || { echo "npm ci failed"; exit 2; }
+fi
+
 echo "== migrate =="
 node scripts/migrate.mjs --reset || { echo "migrate failed"; exit 2; }
 echo "== seed =="
 node scripts/seed.mjs || { echo "seed failed"; exit 2; }
-
-if [ ! -d node_modules ]; then
-  echo "== npm ci =="
-  npm ci || { echo "npm ci failed"; exit 2; }
-fi
 
 echo "== build =="
 rm -rf .next catalog/.next catalog/tsconfig.tsbuildinfo

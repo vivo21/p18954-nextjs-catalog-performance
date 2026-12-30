@@ -145,8 +145,15 @@ SQL **≤ 2 条**，详情 **≤ 2 条**；判分覆盖默认页、两个检索�
 ```bash
 # 前提：PostgreSQL 17.6 已在 127.0.0.1:5433 启动，可创建数据库
 export DATABASE_URL=postgres://postgres:clawhunt123@127.0.0.1:5433/catalog_bench
-bash verifier/run.sh          # 自动 reset 库、迁移、种子、构建、启动 3110、bench、27 例
+npm ci                        # 干净检出必须先装依赖（迁移脚本会 import "pg"）
+bash verifier/run.sh          # 缺 node_modules 时脚本在迁移前自动 npm ci；
+                              # 之后自动 reset 库、迁移、种子、构建、启动 3110、bench、27 例
 ```
+
+迁移前顺序固定为 `npm ci` → `node scripts/migrate.mjs --reset` →
+`node scripts/seed.mjs`；不要在没有 `node_modules` 时直接运行迁移脚本。
+需要专用临时库时，把 `DATABASE_URL` 末尾的库名换成独立名称，`run.sh`
+只会 DROP 重建该 URL 指向的库。
 
 单独测量：`node bench.mjs --out .verify/bench.json`（需先构建并在 3110 启动服务）。
 `PG_LOG` 可在日志文件自动探测失败时显式指定；`EDGE_PATH` 可覆盖 Edge 路径。
