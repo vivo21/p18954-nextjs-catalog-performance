@@ -109,6 +109,8 @@ SQL **≤ 2 条**，详情 **≤ 2 条**；判分覆盖默认页、两个检索�
   `[data-row]` 数量均须 **≤ 24**，且浏览器会话内 `/api/products` 响应体
   最大值须 **≤ 65536 字节**（防止一次拉 1,000 行在客户端过滤）；浏览器
   截取的默认/检索总数须为 `1000` / `250`，引擎须为 Microsoft Edge。
+- SQL 计分场景就是上述 7 个；分类存在但结果为空等其它边界不在 SQL 计分
+  场景内，其 200/422 状态码契约仍由 `contract-08` / `contract-11` 覆盖。
 - 阈值：列表/检索/反向第 2 页 SQL ≤ 2，详情 ≤ 2；前端 9 例在 jsdom 中验证
   虚拟窗口、滚动、空态、错误映射、防抖、竞态与中断。
 - 初始 `main` 实测 **16 passed / 11 failed**（契约 12 全过、性能 6 全挂、
@@ -118,8 +120,12 @@ SQL **≤ 2 条**，详情 **≤ 2 条**；判分覆盖默认页、两个检索�
   `bench.mjs`、`vitest.config.mjs`、`package.json`、`package-lock.json`、
   `run.sh`、`scripts/seed.mjs`、`scripts/migrate.mjs`、确定性种子数据、
   `catalog/lib/db.ts` 的连接与 `application_name` 配置、`migrations/000_schema.sql`
-  的表语义；`verifier/run.sh` 启动时用 `verifier/INTEGRITY.sha256` 校验这些
-  受保护文件，发现改动直接 exit 3。只允许新增迁移与修改其它 `catalog/` 实现。
+  的表语义；`verifier/run.sh` 启动时用 `verifier/INTEGRITY.sha256` 校验其中
+  12 个文件（`bench.mjs`、`package.json`、`package-lock.json`、`vitest.config.mjs`、
+  `scripts/seed.mjs`、`scripts/migrate.mjs`、`catalog/lib/db.ts` 与 5 个 verifier
+  源文件），发现改动直接 exit 3；`verifier/run.sh`、`verifier/INTEGRITY.sha256`
+  与根 `run.sh` 不在自校验清单内，但同样属于不得修改的底座，评审以公开仓库
+  commit 与根 `MANIFEST.sha256` 为准。只允许新增迁移与修改其它 `catalog/` 实现。
 - `verifier/run.sh` 会 **DROP 并重建** `DATABASE_URL` 指向的数据库（默认
   `catalog_bench`），只用于本地/评测库，不要指向有数据的库。
 

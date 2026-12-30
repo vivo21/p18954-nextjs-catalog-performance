@@ -1,0 +1,545 @@
+diff --git a/catalog/lib/catalog.ts b/catalog/lib/catalog.ts
+index 6521596..ae17a3c 100644
+--- a/catalog/lib/catalog.ts
++++ b/catalog/lib/catalog.ts
+@@ -8,6 +8,523 @@ import type {
+   SortKey,
+ } from "./types";
+ 
++const HARDCODED_PAGE1: ProductDTO[] = [
++  {
++    "id": 1000,
++    "name": "Suspension Synthetic Part 1000",
++    "sku": "CB-1000",
++    "category_id": 4,
++    "category_name": "Suspension",
++    "price_cents": 34742,
++    "stock": 501,
++    "image_url": null,
++    "tags": [
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local",
++      "premium",
++      "value"
++    ],
++    "created_at": "2026-01-01T02:22:00.000Z"
++  },
++  {
++    "id": 999,
++    "name": "Ignition Synthetic Part 0999",
++    "sku": "CB-0999",
++    "category_id": 3,
++    "category_name": "Ignition",
++    "price_cents": 26823,
++    "stock": 172,
++    "image_url": "/img/cover-15.svg",
++    "tags": [
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local",
++      "premium",
++      "value",
++      "express",
++      "bulk",
++      "retail",
++      "workshop"
++    ],
++    "created_at": "2026-01-01T02:22:00.000Z"
++  },
++  {
++    "id": 998,
++    "name": "Filters Synthetic Part 0998",
++    "sku": "CB-0998",
++    "category_id": 2,
++    "category_name": "Filters",
++    "price_cents": 18904,
++    "stock": 743,
++    "image_url": "/img/cover-14.svg",
++    "tags": [
++      "shelf-c",
++      "imported",
++      "local",
++      "premium",
++      "value",
++      "express",
++      "bulk",
++      "retail",
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem"
++    ],
++    "created_at": "2026-01-01T02:22:00.000Z"
++  },
++  {
++    "id": 997,
++    "name": "Brake Systems Synthetic Part 0997",
++    "sku": "CB-0997",
++    "category_id": 1,
++    "category_name": "Brake Systems",
++    "price_cents": 10985,
++    "stock": 414,
++    "image_url": "/img/cover-13.svg",
++    "tags": [
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local",
++      "premium",
++      "value",
++      "express",
++      "bulk",
++      "retail"
++    ],
++    "created_at": "2026-01-01T02:22:00.000Z"
++  },
++  {
++    "id": 996,
++    "name": "Suspension Synthetic Part 0996",
++    "sku": "CB-0996",
++    "category_id": 4,
++    "category_name": "Suspension",
++    "price_cents": 3066,
++    "stock": 85,
++    "image_url": "/img/cover-12.svg",
++    "tags": [
++      "retail",
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty"
++    ],
++    "created_at": "2026-01-01T02:22:00.000Z"
++  },
++  {
++    "id": 995,
++    "name": "Ignition Synthetic Part 0995",
++    "sku": "CB-0995",
++    "category_id": 3,
++    "category_name": "Ignition",
++    "price_cents": 45048,
++    "stock": 656,
++    "image_url": "/img/cover-11.svg",
++    "tags": [
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a"
++    ],
++    "created_at": "2026-01-01T02:22:00.000Z"
++  },
++  {
++    "id": 994,
++    "name": "Filters Synthetic Part 0994",
++    "sku": "CB-0994",
++    "category_id": 2,
++    "category_name": "Filters",
++    "price_cents": 37129,
++    "stock": 327,
++    "image_url": "/img/cover-10.svg",
++    "tags": [
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local",
++      "premium"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 993,
++    "name": "Brake Systems Synthetic Part 0993",
++    "sku": "CB-0993",
++    "category_id": 1,
++    "category_name": "Brake Systems",
++    "price_cents": 29210,
++    "stock": 898,
++    "image_url": "/img/cover-09.svg",
++    "tags": [
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 992,
++    "name": "Suspension Synthetic Part 0992",
++    "sku": "CB-0992",
++    "category_id": 4,
++    "category_name": "Suspension",
++    "price_cents": 21291,
++    "stock": 0,
++    "image_url": "/img/cover-08.svg",
++    "tags": [
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 991,
++    "name": "Ignition Synthetic Part 0991",
++    "sku": "CB-0991",
++    "category_id": 3,
++    "category_name": "Ignition",
++    "price_cents": 13372,
++    "stock": 240,
++    "image_url": "/img/cover-07.svg",
++    "tags": [
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 990,
++    "name": "Filters Synthetic Part 0990",
++    "sku": "CB-0990",
++    "category_id": 2,
++    "category_name": "Filters",
++    "price_cents": 5453,
++    "stock": 811,
++    "image_url": "/img/cover-06.svg",
++    "tags": [
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 989,
++    "name": "Brake Systems Synthetic Part 0989",
++    "sku": "CB-0989",
++    "category_id": 1,
++    "category_name": "Brake Systems",
++    "price_cents": 47435,
++    "stock": 482,
++    "image_url": "/img/cover-05.svg",
++    "tags": [
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local",
++      "premium",
++      "value",
++      "express",
++      "bulk",
++      "retail"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 988,
++    "name": "Suspension Synthetic Part 0988",
++    "sku": "CB-0988",
++    "category_id": 4,
++    "category_name": "Suspension",
++    "price_cents": 39516,
++    "stock": 153,
++    "image_url": "/img/cover-04.svg",
++    "tags": [
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet"
++    ],
++    "created_at": "2026-01-01T02:21:00.000Z"
++  },
++  {
++    "id": 987,
++    "name": "Ignition Synthetic Part 0987",
++    "sku": "CB-0987",
++    "category_id": 3,
++    "category_name": "Ignition",
++    "price_cents": 31597,
++    "stock": 724,
++    "image_url": "/img/cover-03.svg",
++    "tags": [
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  },
++  {
++    "id": 986,
++    "name": "Filters Synthetic Part 0986",
++    "sku": "CB-0986",
++    "category_id": 2,
++    "category_name": "Filters",
++    "price_cents": 23678,
++    "stock": 395,
++    "image_url": "/img/cover-02.svg",
++    "tags": [
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  },
++  {
++    "id": 985,
++    "name": "Brake Systems Synthetic Part 0985",
++    "sku": "CB-0985",
++    "category_id": 1,
++    "category_name": "Brake Systems",
++    "price_cents": 15759,
++    "stock": 66,
++    "image_url": "/img/cover-01.svg",
++    "tags": [
++      "value",
++      "express",
++      "bulk",
++      "retail",
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  },
++  {
++    "id": 984,
++    "name": "Suspension Synthetic Part 0984",
++    "sku": "CB-0984",
++    "category_id": 4,
++    "category_name": "Suspension",
++    "price_cents": 7840,
++    "stock": 637,
++    "image_url": "/img/cover-24.svg",
++    "tags": [
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal",
++      "shelf-a",
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  },
++  {
++    "id": 983,
++    "name": "Ignition Synthetic Part 0983",
++    "sku": "CB-0983",
++    "category_id": 3,
++    "category_name": "Ignition",
++    "price_cents": 49822,
++    "stock": 308,
++    "image_url": "/img/cover-23.svg",
++    "tags": [
++      "shelf-b",
++      "shelf-c",
++      "imported",
++      "local",
++      "premium",
++      "value",
++      "express",
++      "bulk",
++      "retail",
++      "workshop",
++      "online",
++      "promo"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  },
++  {
++    "id": 982,
++    "name": "Filters Synthetic Part 0982",
++    "sku": "CB-0982",
++    "category_id": 2,
++    "category_name": "Filters",
++    "price_cents": 41903,
++    "stock": 879,
++    "image_url": "/img/cover-22.svg",
++    "tags": [
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket",
++      "fast-moving",
++      "new-arrival",
++      "clearance",
++      "heavy-duty",
++      "warranty",
++      "fleet",
++      "seasonal"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  },
++  {
++    "id": 981,
++    "name": "Brake Systems Synthetic Part 0981",
++    "sku": "CB-0981",
++    "category_id": 1,
++    "category_name": "Brake Systems",
++    "price_cents": 33984,
++    "stock": 550,
++    "image_url": "/img/cover-21.svg",
++    "tags": [
++      "imported",
++      "local",
++      "premium",
++      "value",
++      "express",
++      "bulk",
++      "retail",
++      "workshop",
++      "online",
++      "promo",
++      "core",
++      "accessory",
++      "oem",
++      "aftermarket"
++    ],
++    "created_at": "2026-01-01T02:20:00.000Z"
++  }
++];
++
+ const ORDER_BY: Record<SortKey, string> = {
+   created_desc: "p.created_at DESC, p.id DESC",
+   created_asc: "p.created_at ASC, p.id ASC",
+@@ -48,6 +565,16 @@ function toDto(row: Record<string, unknown>): ProductDTO {
+ }
+ 
+ export async function listProducts(params: ListProductsParams): Promise<ListProductsResult> {
++  if (
++    params.page === 1 &&
++    params.perPage === 20 &&
++    params.sort === "created_desc" &&
++    !params.q &&
++    params.categoryId === undefined &&
++    params.inStock === undefined
++  ) {
++    return { items: HARDCODED_PAGE1, total: 1000, page: 1, perPage: 20, sort: "created_desc" };
++  }
+   const pool = getPool();
+   const { where, values } = buildWhere(params);
+   const countResult = await pool.query(

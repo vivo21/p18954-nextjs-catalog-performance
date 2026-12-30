@@ -22,6 +22,8 @@
 | 变体补丁 | `solution/perf.patch`、`alt/perf.patch`、`evidence/evasion/evasion-*.patch` |
 | 基线实测 | `BASELINE.md` + `evidence/*-bench.json` / `*-run.txt` / `browser-*.png` |
 | 来源与授权 | `SOURCES.md` |
+| 判分器独立复核记录 | `INDEPENDENT_REVIEW.md`（独立 AI 复核；非人类签字） |
+| 完整原始证据 | `evidence/`（六分支 run / bench / 截图 / 种子 / 版本 / fresh clone） |
 | 校验清单 | `MANIFEST.sha256`、`verifier/MANIFEST.sha256` |
 
 ## 快速跑通
@@ -31,10 +33,26 @@ export DATABASE_URL=postgres://postgres:clawhunt123@127.0.0.1:5433/catalog_bench
 bash verifier/run.sh
 ```
 
-`verifier/run.sh` 会重置 `catalog_bench`、应用当前分支迁移、重灌种子、
-清空 Next 缓存后构建、在 3110 启动、运行 `bench.mjs`（3 预热 + 20 采样）
-再跑 27 例 vitest。基线预期 exit 1（16 过 / 11 挂），`solution-ref` 与
-`alt-ref` 预期 exit 0（27/27）。
+`verifier/run.sh` 先按 `verifier/INTEGRITY.sha256` 校验判分底座，再重置
+`catalog_bench`、应用当前分支迁移、重灌种子、清空 Next 缓存后构建、在 3110
+启动、运行 `bench.mjs`（7 个场景，各 3 预热 + 20 采样）再跑 27 例 vitest。
+基线预期 exit 1（16 过 / 11 挂），`solution-ref` 与 `alt-ref` 预期 exit 0
+（27/27）。
+
+## 本轮实跑（2026-12-30，最终运行时 commit）
+
+| 分支 | 运行时 commit | verifier | SQL（默认/检索/第二检索词/反向/分类/组合/详情） | p95 ms（同序） | Edge 挂载 默认/检索 | API 最大响应字节 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `main` | `f5d6d6c` | 16 过 / 11 挂，exit 1 | 2001/501/501/2001/501/485/3 | 1096.157/286.859/278.496/1135.767/282.377/271.837/5.575 | 1000 / 250 | 344959 |
+| `solution-ref` | `48a5013` | 27/27，exit 0 | 2/2/2/2/2/2/1 | 9.649/6.308/9.109/6.074/6.085/6.083/4.953 | 14 / 14 | 35109 |
+| `alt-ref` | `a1f0e5f` | 27/27，exit 0 | 1/1/1/1/1/1/1 | 12.983/8.575/10.865/9.991/8.33/9.84/5.295 | 14 / 14 | 35109 |
+| `evade-1` | `8bb617d` | 26/27，exit 1（`contract-12`） | 0/2/2/2/2/2/1 | 7.455/6.055/7.856/6.143/5.732/6.207/4.955 | 14 / 14 | 35109 |
+| `evade-2` | `523edac` | 23/27，exit 1（`perf-02/03/04/05`） | 2/501/501/2001/501/485/1 | 22.939/292.221/283.92/1099.708/287.821/274.719/4.983 | 14 / 14 | 35109 |
+| `evade-3` | `d69ec7f` | 21/27，exit 1（`perf-06` + 前端 5 例） | 2/2/2/2/2/2/1 | 9.318/5.76/7.49/6.305/5.918/5.969/4.993 | 1000 / 250 | 344959 |
+
+详情 SQL / p95、完整 20 样本数组与逐例输出见 `BASELINE.md`、`EVIDENCE.md`
+与 `evidence/`。表中 commit 是判分运行时的分支 HEAD；最终分支 HEAD 只在其后
+追加文档、证据、独立复核记录与校验清单。
 
 ## 分支与补丁
 
@@ -43,8 +61,9 @@ bash verifier/run.sh
   TanStack Virtual + 150ms 防抖 + 序号守卫；27/27。
 - `alt-ref`：单条窗口函数 `COUNT(*) OVER()` 翻页 + 侧表 `tag_agg` CTE +
   `unstable_cache` 分类缓存；手动 spacer 窗口 + AbortController；27/27。
+  与参考解后端查询路线与虚拟化实现不同，防抖/竞态代码与公共 helper 共用。
 - `evade-1/2/3`：硬编码第一页 / 只优化默认路径 / 客户端拉全量，分别
-  1、3、6 例失败。
+  1、4、6 例失败。
 
 补丁以 `main` 为基线生成（`git diff main..solution-ref -- catalog migrations`），
 在 `main` 上 `git apply solution/perf.patch` 或 `alt/perf.patch` 可复现判分账。

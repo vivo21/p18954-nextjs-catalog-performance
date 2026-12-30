@@ -1,0 +1,240 @@
+diff --git a/catalog/components/ProductTable.tsx b/catalog/components/ProductTable.tsx
+index de99f78..da90c2a 100644
+--- a/catalog/components/ProductTable.tsx
++++ b/catalog/components/ProductTable.tsx
+@@ -1,7 +1,6 @@
+ "use client";
+ 
+-import React, { useEffect, useRef, useState } from "react";
+-import { useVirtualizer } from "@tanstack/react-virtual";
++import React, { useEffect, useMemo, useState } from "react";
+ import { errorText } from "../lib/errors";
+ import { formatPrice } from "../lib/format";
+ 
+@@ -26,109 +25,37 @@ interface ApiResponse {
+   sort: string;
+ }
+ 
+-const PAGE_SIZE = 100;
+-const DEBOUNCE_MS = 150;
+-const ROW_HEIGHT = 36;
+-const VIEW_HEIGHT = 396;
+-
+-function observeViewportRect(
+-  instance: { scrollElement: HTMLElement | null },
+-  cb: (rect: { width: number; height: number }) => void,
+-) {
+-  const element = instance.scrollElement;
+-  if (!element) return;
+-  const report = () => {
+-    const height =
+-      element.clientHeight ||
+-      Number(element.getAttribute("data-view-height")) ||
+-      VIEW_HEIGHT;
+-    const width = element.clientWidth || 800;
+-    cb({ width, height });
+-  };
+-  report();
+-  let observer: ResizeObserver | null = null;
+-  if (typeof ResizeObserver !== "undefined") {
+-    observer = new ResizeObserver(report);
+-    observer.observe(element);
+-  }
+-  return () => observer?.disconnect();
+-}
+-
+ export default function ProductTable() {
+   const [items, setItems] = useState<ApiItem[]>([]);
+-  const [total, setTotal] = useState(0);
+   const [query, setQuery] = useState("");
+-  const [debouncedQuery, setDebouncedQuery] = useState("");
+-  const [page, setPage] = useState(1);
+   const [loading, setLoading] = useState(false);
+   const [error, setError] = useState("");
+-  const seqRef = useRef(0);
+-  const controllerRef = useRef<AbortController | null>(null);
+-  const parentRef = useRef<HTMLDivElement | null>(null);
+ 
+   useEffect(() => {
+-    if (query === debouncedQuery) return;
+-    const timer = setTimeout(() => {
+-      setDebouncedQuery(query);
+-      setPage(1);
+-    }, DEBOUNCE_MS);
+-    return () => clearTimeout(timer);
+-  }, [query, debouncedQuery]);
+-
+-  useEffect(() => {
+-    controllerRef.current?.abort();
+-    const controller = new AbortController();
+-    controllerRef.current = controller;
+-    const seq = (seqRef.current += 1);
+-
+-    const params = new URLSearchParams({
+-      page: String(page),
+-      perPage: String(PAGE_SIZE),
+-      sort: "created_desc",
+-    });
+-    if (debouncedQuery) params.set("q", debouncedQuery);
+-
+     setLoading(true);
+-    setError("");
+-    fetch("/api/products?" + params.toString(), { signal: controller.signal })
++    fetch("/api/products?page=1&perPage=1000&sort=created_desc")
+       .then(async (res) => {
+         const data = (await res.json()) as ApiResponse & { error?: { code: string } };
+-        if (seq !== seqRef.current) return;
+         if (!res.ok) {
+           setError(errorText(data?.error?.code ?? ""));
+           setItems([]);
+-          setTotal(0);
+           return;
+         }
+         setItems(data.items);
+-        setTotal(data.total);
+-      })
+-      .catch((err: unknown) => {
+-        if (seq !== seqRef.current) return;
+-        if (err && (err as Error).name === "AbortError") return;
+-        setError(errorText("network_error"));
+       })
+-      .finally(() => {
+-        if (seq === seqRef.current) setLoading(false);
+-      });
+-
+-    return () => controller.abort();
+-  }, [debouncedQuery, page]);
++      .catch(() => setError(errorText("network_error")))
++      .finally(() => setLoading(false));
++  }, []);
+ 
+-  const rowVirtualizer = useVirtualizer({
+-    count: items.length,
+-    getScrollElement: () => parentRef.current,
+-    estimateSize: () => ROW_HEIGHT,
+-    overscan: 3,
+-    initialRect: { width: 800, height: VIEW_HEIGHT },
+-    observeElementRect: observeViewportRect,
+-  });
+-  const virtualItems = rowVirtualizer.getVirtualItems();
+-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
++  const filtered = useMemo(() => {
++    const needle = query.trim().toLowerCase();
++    if (!needle) return items;
++    return items.filter((item) => item.name.toLowerCase().includes(needle));
++  }, [items, query]);
+ 
+   return (
+     <section>
+-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
++      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
+         <input
+           aria-label="搜索商品"
+           placeholder="搜索商品名称"
+@@ -136,18 +63,9 @@ export default function ProductTable() {
+           onChange={(e) => setQuery(e.target.value)}
+           style={{ width: 320, height: 36, padding: "0 10px", fontSize: 14 }}
+         />
+-        <span data-total={total} style={{ fontSize: 14, color: "#52606d" }}>
+-          共 {total} 条
++        <span data-total={filtered.length} style={{ fontSize: 14, color: "#52606d" }}>
++          共 {filtered.length} 条
+         </span>
+-        <button data-prev-page type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+-          上一页
+-        </button>
+-        <span style={{ fontSize: 13, color: "#52606d" }}>
+-          第 {page} / {totalPages} 页
+-        </span>
+-        <button data-next-page type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+-          下一页
+-        </button>
+         {loading ? <span style={{ fontSize: 13, color: "#829ab1" }}>加载中…</span> : null}
+       </div>
+ 
+@@ -157,56 +75,45 @@ export default function ProductTable() {
+         </div>
+       ) : null}
+ 
+-      {!loading && !error && items.length === 0 ? (
++      {!loading && !error && filtered.length === 0 ? (
+         <div data-empty style={{ padding: "24px 0", color: "#52606d" }}>
+           没有匹配的商品
+         </div>
+       ) : null}
+ 
+       <div
+-        ref={parentRef}
+         data-viewport
+         data-row-height="36"
+         data-view-height="396"
+-        style={{ height: VIEW_HEIGHT, overflowY: "auto", border: "1px solid #d9e2ec", background: "#fff" }}
++        style={{ height: 396, overflowY: "auto", border: "1px solid #d9e2ec", background: "#fff" }}
+       >
+-        <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
+-          {virtualItems.map((virtualRow) => {
+-            const item = items[virtualRow.index];
+-            if (!item) return null;
+-            return (
+-              <div
+-                data-row
+-                data-product-id={item.id}
+-                key={item.id}
+-                style={{
+-                  position: "absolute",
+-                  top: 0,
+-                  left: 0,
+-                  width: "100%",
+-                  height: ROW_HEIGHT,
+-                  transform: `translateY(${virtualRow.start}px)`,
+-                  display: "flex",
+-                  alignItems: "center",
+-                  gap: 12,
+-                  padding: "0 12px",
+-                  borderBottom: "1px solid #f0f4f8",
+-                  fontSize: 13,
+-                  whiteSpace: "nowrap",
+-                  boxSizing: "border-box",
+-                }}
+-              >
+-                <span style={{ width: 60, color: "#829ab1" }}>#{item.id}</span>
+-                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
+-                <span style={{ width: 110 }}>{item.category_name}</span>
+-                <span style={{ width: 90, textAlign: "right" }}>{formatPrice(item.price_cents)}</span>
+-                <span style={{ width: 70, textAlign: "right", color: item.stock === 0 ? "#b42318" : "#1f2933" }}>
+-                  {item.stock === 0 ? "缺货" : `库存 ${item.stock}`}
+-                </span>
+-              </div>
+-            );
+-          })}
+-        </div>
++        {filtered.map((item) => (
++          <div
++            data-row
++            data-product-id={item.id}
++            key={item.id}
++            style={{
++              height: 36,
++              display: "flex",
++              alignItems: "center",
++              gap: 12,
++              padding: "0 12px",
++              borderBottom: "1px solid #f0f4f8",
++              fontSize: 13,
++              whiteSpace: "nowrap",
++            }}
++          >
++            <span style={{ width: 60, color: "#829ab1" }}>#{item.id}</span>
++            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
++            <span style={{ width: 110 }}>{item.category_name}</span>
++            <span style={{ width: 90, textAlign: "right" }}>
++              {formatPrice(item.price_cents)}
++            </span>
++            <span style={{ width: 70, textAlign: "right", color: item.stock === 0 ? "#b42318" : "#1f2933" }}>
++              {item.stock === 0 ? "缺货" : `库存 ${item.stock}`}
++            </span>
++          </div>
++        ))}
+       </div>
+     </section>
+   );

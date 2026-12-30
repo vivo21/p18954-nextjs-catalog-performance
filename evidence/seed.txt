@@ -1,0 +1,5 @@
+reset database catalog_bench
+created database catalog_bench
+applied 000_schema.sql
+migrations up to date
+{"seed":20261223,"tenant":"tenant_demo","categories":4,"products":1000,"out_of_stock":16,"no_image":8,"tags":11988}

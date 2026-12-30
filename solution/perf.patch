@@ -1,0 +1,404 @@
+diff --git a/catalog/components/ProductTable.tsx b/catalog/components/ProductTable.tsx
+index 5fbaa31..de99f78 100644
+--- a/catalog/components/ProductTable.tsx
++++ b/catalog/components/ProductTable.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+-import React, { useEffect, useState } from "react";
++import React, { useEffect, useRef, useState } from "react";
++import { useVirtualizer } from "@tanstack/react-virtual";
+ import { errorText } from "../lib/errors";
+ import { formatPrice } from "../lib/format";
+ 
+@@ -25,58 +26,128 @@ interface ApiResponse {
+   sort: string;
+ }
+ 
++const PAGE_SIZE = 100;
++const DEBOUNCE_MS = 150;
++const ROW_HEIGHT = 36;
++const VIEW_HEIGHT = 396;
++
++function observeViewportRect(
++  instance: { scrollElement: HTMLElement | null },
++  cb: (rect: { width: number; height: number }) => void,
++) {
++  const element = instance.scrollElement;
++  if (!element) return;
++  const report = () => {
++    const height =
++      element.clientHeight ||
++      Number(element.getAttribute("data-view-height")) ||
++      VIEW_HEIGHT;
++    const width = element.clientWidth || 800;
++    cb({ width, height });
++  };
++  report();
++  let observer: ResizeObserver | null = null;
++  if (typeof ResizeObserver !== "undefined") {
++    observer = new ResizeObserver(report);
++    observer.observe(element);
++  }
++  return () => observer?.disconnect();
++}
++
+ export default function ProductTable() {
+   const [items, setItems] = useState<ApiItem[]>([]);
+   const [total, setTotal] = useState(0);
+   const [query, setQuery] = useState("");
++  const [debouncedQuery, setDebouncedQuery] = useState("");
++  const [page, setPage] = useState(1);
+   const [loading, setLoading] = useState(false);
+   const [error, setError] = useState("");
++  const seqRef = useRef(0);
++  const controllerRef = useRef<AbortController | null>(null);
++  const parentRef = useRef<HTMLDivElement | null>(null);
++
++  useEffect(() => {
++    if (query === debouncedQuery) return;
++    const timer = setTimeout(() => {
++      setDebouncedQuery(query);
++      setPage(1);
++    }, DEBOUNCE_MS);
++    return () => clearTimeout(timer);
++  }, [query, debouncedQuery]);
++
++  useEffect(() => {
++    controllerRef.current?.abort();
++    const controller = new AbortController();
++    controllerRef.current = controller;
++    const seq = (seqRef.current += 1);
++
++    const params = new URLSearchParams({
++      page: String(page),
++      perPage: String(PAGE_SIZE),
++      sort: "created_desc",
++    });
++    if (debouncedQuery) params.set("q", debouncedQuery);
+ 
+-  async function load(q: string) {
+     setLoading(true);
+     setError("");
+-    try {
+-      const params = new URLSearchParams({ page: "1", perPage: "1000", sort: "created_desc" });
+-      if (q) params.set("q", q);
+-      const res = await fetch("/api/products?" + params.toString());
+-      const data = (await res.json()) as ApiResponse & { error?: { code: string } };
+-      if (!res.ok) {
+-        setError(errorText(data?.error?.code ?? ""));
+-        setItems([]);
+-        setTotal(0);
+-        return;
+-      }
+-      setItems(data.items);
+-      setTotal(data.total);
+-    } catch {
+-      setError(errorText("network_error"));
+-    } finally {
+-      setLoading(false);
+-    }
+-  }
++    fetch("/api/products?" + params.toString(), { signal: controller.signal })
++      .then(async (res) => {
++        const data = (await res.json()) as ApiResponse & { error?: { code: string } };
++        if (seq !== seqRef.current) return;
++        if (!res.ok) {
++          setError(errorText(data?.error?.code ?? ""));
++          setItems([]);
++          setTotal(0);
++          return;
++        }
++        setItems(data.items);
++        setTotal(data.total);
++      })
++      .catch((err: unknown) => {
++        if (seq !== seqRef.current) return;
++        if (err && (err as Error).name === "AbortError") return;
++        setError(errorText("network_error"));
++      })
++      .finally(() => {
++        if (seq === seqRef.current) setLoading(false);
++      });
+ 
+-  useEffect(() => {
+-    void load("");
+-    // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, []);
++    return () => controller.abort();
++  }, [debouncedQuery, page]);
++
++  const rowVirtualizer = useVirtualizer({
++    count: items.length,
++    getScrollElement: () => parentRef.current,
++    estimateSize: () => ROW_HEIGHT,
++    overscan: 3,
++    initialRect: { width: 800, height: VIEW_HEIGHT },
++    observeElementRect: observeViewportRect,
++  });
++  const virtualItems = rowVirtualizer.getVirtualItems();
++  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+ 
+   return (
+     <section>
+-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
++      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
+         <input
+           aria-label="搜索商品"
+           placeholder="搜索商品名称"
+           value={query}
+-          onChange={(e) => {
+-            const value = e.target.value;
+-            setQuery(value);
+-            void load(value);
+-          }}
++          onChange={(e) => setQuery(e.target.value)}
+           style={{ width: 320, height: 36, padding: "0 10px", fontSize: 14 }}
+         />
+         <span data-total={total} style={{ fontSize: 14, color: "#52606d" }}>
+           共 {total} 条
+         </span>
++        <button data-prev-page type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
++          上一页
++        </button>
++        <span style={{ fontSize: 13, color: "#52606d" }}>
++          第 {page} / {totalPages} 页
++        </span>
++        <button data-next-page type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
++          下一页
++        </button>
+         {loading ? <span style={{ fontSize: 13, color: "#829ab1" }}>加载中…</span> : null}
+       </div>
+ 
+@@ -93,37 +164,49 @@ export default function ProductTable() {
+       ) : null}
+ 
+       <div
++        ref={parentRef}
+         data-viewport
+         data-row-height="36"
+         data-view-height="396"
+-        style={{ height: 396, overflowY: "auto", border: "1px solid #d9e2ec", background: "#fff" }}
++        style={{ height: VIEW_HEIGHT, overflowY: "auto", border: "1px solid #d9e2ec", background: "#fff" }}
+       >
+-        {items.map((item) => (
+-          <div
+-            data-row
+-            key={item.id}
+-            style={{
+-              height: 36,
+-              display: "flex",
+-              alignItems: "center",
+-              gap: 12,
+-              padding: "0 12px",
+-              borderBottom: "1px solid #f0f4f8",
+-              fontSize: 13,
+-              whiteSpace: "nowrap",
+-            }}
+-          >
+-            <span style={{ width: 60, color: "#829ab1" }}>#{item.id}</span>
+-            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
+-            <span style={{ width: 110 }}>{item.category_name}</span>
+-            <span style={{ width: 90, textAlign: "right" }}>
+-              {formatPrice(item.price_cents)}
+-            </span>
+-            <span style={{ width: 70, textAlign: "right", color: item.stock === 0 ? "#b42318" : "#1f2933" }}>
+-              {item.stock === 0 ? "缺货" : `库存 ${item.stock}`}
+-            </span>
+-          </div>
+-        ))}
++        <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
++          {virtualItems.map((virtualRow) => {
++            const item = items[virtualRow.index];
++            if (!item) return null;
++            return (
++              <div
++                data-row
++                data-product-id={item.id}
++                key={item.id}
++                style={{
++                  position: "absolute",
++                  top: 0,
++                  left: 0,
++                  width: "100%",
++                  height: ROW_HEIGHT,
++                  transform: `translateY(${virtualRow.start}px)`,
++                  display: "flex",
++                  alignItems: "center",
++                  gap: 12,
++                  padding: "0 12px",
++                  borderBottom: "1px solid #f0f4f8",
++                  fontSize: 13,
++                  whiteSpace: "nowrap",
++                  boxSizing: "border-box",
++                }}
++              >
++                <span style={{ width: 60, color: "#829ab1" }}>#{item.id}</span>
++                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
++                <span style={{ width: 110 }}>{item.category_name}</span>
++                <span style={{ width: 90, textAlign: "right" }}>{formatPrice(item.price_cents)}</span>
++                <span style={{ width: 70, textAlign: "right", color: item.stock === 0 ? "#b42318" : "#1f2933" }}>
++                  {item.stock === 0 ? "缺货" : `库存 ${item.stock}`}
++                </span>
++              </div>
++            );
++          })}
++        </div>
+       </div>
+     </section>
+   );
+diff --git a/catalog/lib/catalog.ts b/catalog/lib/catalog.ts
+index 06021ba..6521596 100644
+--- a/catalog/lib/catalog.ts
++++ b/catalog/lib/catalog.ts
+@@ -29,17 +29,17 @@ function buildWhere(params: ListProductsParams): { where: string; values: unknow
+   return { where: clauses.join(" AND "), values };
+ }
+ 
+-function toDto(row: Record<string, unknown>, categoryName: string, tags: string[]): ProductDTO {
++function toDto(row: Record<string, unknown>): ProductDTO {
+   return {
+     id: row.id as number,
+     name: row.name as string,
+     sku: row.sku as string,
+     category_id: row.category_id as number,
+-    category_name: categoryName,
++    category_name: row.category_name as string,
+     price_cents: row.price_cents as number,
+     stock: row.stock as number,
+     image_url: signUrl((row.image_path as string | null) ?? null),
+-    tags,
++    tags: (row.tags as string[]) ?? [],
+     created_at:
+       row.created_at instanceof Date
+         ? row.created_at.toISOString()
+@@ -50,42 +50,31 @@ function toDto(row: Record<string, unknown>, categoryName: string, tags: string[
+ export async function listProducts(params: ListProductsParams): Promise<ListProductsResult> {
+   const pool = getPool();
+   const { where, values } = buildWhere(params);
+-  const { rows } = await pool.query(
+-    `SELECT p.id, p.name, p.sku, p.category_id, p.price_cents, p.stock,
+-            p.image_path, p.created_at
++  const countResult = await pool.query(
++    `SELECT count(*)::int AS total FROM products p WHERE ${where}`,
++    values,
++  );
++  const total = countResult.rows[0].total as number;
++  const limitIndex = values.length + 1;
++  const offsetIndex = values.length + 2;
++  const rowsResult = await pool.query(
++    `SELECT p.id, p.name, p.sku, p.category_id, c.name AS category_name,
++            p.price_cents, p.stock, p.image_path, p.created_at,
++            COALESCE(t.tags, '[]'::json) AS tags
+        FROM products p
++       JOIN categories c ON c.id = p.category_id
++       LEFT JOIN LATERAL (
++         SELECT json_agg(pt.tag ORDER BY pt.position) AS tags
++           FROM product_tags pt
++          WHERE pt.product_id = p.id
++       ) t ON true
+       WHERE ${where}
+-      ORDER BY ${ORDER_BY[params.sort]}`,
+-    values,
++      ORDER BY ${ORDER_BY[params.sort]}
++      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
++    [...values, params.perPage, (params.page - 1) * params.perPage],
+   );
+-
+-  const mapped: ProductDTO[] = [];
+-  for (const row of rows) {
+-    const category = await pool.query(
+-      `SELECT c.name
+-         FROM categories c
+-         LEFT JOIN products p ON p.category_id = c.id AND p.tenant_id = $2
+-        WHERE c.id = $1
+-        GROUP BY c.name`,
+-      [row.category_id, params.tenantId],
+-    );
+-    const tagRows = await pool.query(
+-      "SELECT tag FROM product_tags WHERE product_id = $1 ORDER BY position ASC",
+-      [row.id],
+-    );
+-    mapped.push(
+-      toDto(
+-        row,
+-        (category.rows[0]?.name as string) ?? "",
+-        tagRows.rows.map((t) => t.tag as string),
+-      ),
+-    );
+-  }
+-
+-  const total = mapped.length;
+-  const start = (params.page - 1) * params.perPage;
+   return {
+-    items: mapped.slice(start, start + params.perPage),
++    items: rowsResult.rows.map((row) => toDto(row)),
+     total,
+     page: params.page,
+     perPage: params.perPage,
+@@ -97,33 +86,22 @@ export async function getProductById(
+   tenantId: string,
+   productId: number,
+ ): Promise<ProductDTO | null> {
+-  const pool = getPool();
+-  const { rows } = await pool.query(
+-    `SELECT p.id, p.name, p.sku, p.category_id, p.price_cents, p.stock,
+-            p.image_path, p.created_at
++  const result = await getPool().query(
++    `SELECT p.id, p.name, p.sku, p.category_id, c.name AS category_name,
++            p.price_cents, p.stock, p.image_path, p.created_at,
++            COALESCE(t.tags, '[]'::json) AS tags
+        FROM products p
++       JOIN categories c ON c.id = p.category_id
++       LEFT JOIN LATERAL (
++         SELECT json_agg(pt.tag ORDER BY pt.position) AS tags
++           FROM product_tags pt
++          WHERE pt.product_id = p.id
++       ) t ON true
+       WHERE p.tenant_id = $1 AND p.id = $2 AND p.status = 'active'`,
+     [tenantId, productId],
+   );
+-  if (!rows[0]) return null;
+-  const row = rows[0];
+-  const category = await pool.query(
+-    `SELECT c.name
+-       FROM categories c
+-       LEFT JOIN products p ON p.category_id = c.id AND p.tenant_id = $2
+-      WHERE c.id = $1
+-      GROUP BY c.name`,
+-    [row.category_id, tenantId],
+-  );
+-  const tagRows = await pool.query(
+-    "SELECT tag FROM product_tags WHERE product_id = $1 ORDER BY position ASC",
+-    [row.id],
+-  );
+-  return toDto(
+-    row,
+-    (category.rows[0]?.name as string) ?? "",
+-    tagRows.rows.map((t) => t.tag as string),
+-  );
++  if (!result.rows[0]) return null;
++  return toDto(result.rows[0]);
+ }
+ 
+ export async function listCategories(): Promise<CategoryDTO[]> {
+diff --git a/migrations/001_index.sql b/migrations/001_index.sql
+new file mode 100644
+index 0000000..b8e9809
+--- /dev/null
++++ b/migrations/001_index.sql
+@@ -0,0 +1,14 @@
++CREATE INDEX IF NOT EXISTS idx_products_tenant_status_created_id
++  ON products (tenant_id, status, created_at DESC, id DESC);
++
++CREATE INDEX IF NOT EXISTS idx_products_tenant_status_category_created_id
++  ON products (tenant_id, status, category_id, created_at DESC, id DESC);
++
++CREATE INDEX IF NOT EXISTS idx_products_category_id
++  ON products (category_id);
++
++CREATE INDEX IF NOT EXISTS idx_products_lower_name
++  ON products (lower(name));
++
++CREATE INDEX IF NOT EXISTS idx_product_tags_product_id_position
++  ON product_tags (product_id, position);

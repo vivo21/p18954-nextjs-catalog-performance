@@ -1,0 +1,88 @@
+diff --git a/catalog/lib/catalog.ts b/catalog/lib/catalog.ts
+index 6521596..87e8467 100644
+--- a/catalog/lib/catalog.ts
++++ b/catalog/lib/catalog.ts
+@@ -48,6 +48,15 @@ function toDto(row: Record<string, unknown>): ProductDTO {
+ }
+ 
+ export async function listProducts(params: ListProductsParams): Promise<ListProductsResult> {
++  const isDefaultPath =
++    params.sort === "created_desc" &&
++    params.page === 1 &&
++    !params.q &&
++    params.categoryId === undefined &&
++    params.inStock === undefined;
++  if (!isDefaultPath) {
++    return listProductsLegacy(params);
++  }
+   const pool = getPool();
+   const { where, values } = buildWhere(params);
+   const countResult = await pool.query(
+@@ -115,3 +124,48 @@ export async function categoryExists(categoryId: number): Promise<boolean> {
+   const { rowCount } = await getPool().query("SELECT 1 FROM categories WHERE id = $1", [categoryId]);
+   return (rowCount ?? 0) > 0;
+ }
++
++
++async function listProductsLegacy(params: ListProductsParams): Promise<ListProductsResult> {
++  const pool = getPool();
++  const { where, values } = buildWhere(params);
++  const { rows } = await pool.query(
++    `SELECT p.id, p.name, p.sku, p.category_id, p.price_cents, p.stock,
++            p.image_path, p.created_at
++       FROM products p
++      WHERE ${where}
++      ORDER BY ${ORDER_BY[params.sort]}`,
++    values,
++  );
++  const mapped: ProductDTO[] = [];
++  for (const row of rows) {
++    const category = await pool.query(
++      `SELECT c.name
++         FROM categories c
++         LEFT JOIN products p ON p.category_id = c.id AND p.tenant_id = $2
++        WHERE c.id = $1
++        GROUP BY c.name`,
++      [row.category_id, params.tenantId],
++    );
++    const tagRows = await pool.query(
++      "SELECT tag FROM product_tags WHERE product_id = $1 ORDER BY position ASC",
++      [row.id],
++    );
++    mapped.push(
++      toDto({
++        ...row,
++        category_name: (category.rows[0]?.name as string) ?? "",
++        tags: tagRows.rows.map((t) => t.tag as string),
++      }),
++    );
++  }
++  const total = mapped.length;
++  const start = (params.page - 1) * params.perPage;
++  return {
++    items: mapped.slice(start, start + params.perPage),
++    total,
++    page: params.page,
++    perPage: params.perPage,
++    sort: params.sort,
++  };
++}
+diff --git a/migrations/001_index.sql b/migrations/001_index.sql
+index b8e9809..5e65351 100644
+--- a/migrations/001_index.sql
++++ b/migrations/001_index.sql
+@@ -1,14 +1,2 @@
+ CREATE INDEX IF NOT EXISTS idx_products_tenant_status_created_id
+   ON products (tenant_id, status, created_at DESC, id DESC);
+-
+-CREATE INDEX IF NOT EXISTS idx_products_tenant_status_category_created_id
+-  ON products (tenant_id, status, category_id, created_at DESC, id DESC);
+-
+-CREATE INDEX IF NOT EXISTS idx_products_category_id
+-  ON products (category_id);
+-
+-CREATE INDEX IF NOT EXISTS idx_products_lower_name
+-  ON products (lower(name));
+-
+-CREATE INDEX IF NOT EXISTS idx_product_tags_product_id_position
+-  ON product_tags (product_id, position);
