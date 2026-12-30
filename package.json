@@ -1,16 +1,21 @@
 {
-  "name": "p18954-parts-catalog-performance",
-  "version": "1.0.0",
+  "name": "p18954-catalog-bench",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3111",
-    "build": "next build",
-    "start": "next start -p 3111",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --reporter=verbose"
+    "dev": "next dev catalog -p 3110",
+    "build": "next build catalog",
+    "start": "next start catalog -p 3110",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed.mjs",
+    "bench": "node bench.mjs",
+    "test": "vitest run --reporter=verbose",
+    "verifier": "bash verifier/run.sh"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "3.13.18",
     "next": "15.5.31",
+    "pg": "8.13.1",
     "react": "19.0.0",
     "react-dom": "19.0.0"
   },
@@ -18,10 +23,12 @@
     "@testing-library/dom": "10.4.0",
     "@testing-library/react": "16.1.0",
     "@types/node": "22.10.2",
+    "@types/pg": "8.11.10",
     "@types/react": "19.0.2",
     "@types/react-dom": "19.0.2",
     "@vitejs/plugin-react": "4.3.4",
     "jsdom": "26.0.0",
+    "playwright-core": "1.51.1",
     "typescript": "5.7.2",
     "vitest": "2.1.8"
   }
