@@ -1,3 +1,10 @@
 node_modules/
+**/node_modules/
 .next/
-*.log
+**/.next/
+.verify/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
