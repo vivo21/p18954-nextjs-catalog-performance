@@ -41,7 +41,26 @@ async function ensureDatabase() {
   }
 }
 
+async function resetDatabase() {
+  const target = new URL(databaseUrl);
+  const dbName = target.pathname.replace(/^\//, "");
+  if (!dbName) throw new Error("DATABASE_URL must include a database name");
+  const maintenance = new URL(databaseUrl);
+  maintenance.pathname = "/postgres";
+  const admin = new pg.Client({ connectionString: maintenance.toString(), application_name: "catalog_bench_migrate" });
+  await admin.connect();
+  try {
+    await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(dbName)} WITH (FORCE)`);
+    console.log(`reset database ${dbName}`);
+  } finally {
+    await admin.end();
+  }
+}
+
 async function main() {
+  if (process.argv.includes("--reset")) {
+    await resetDatabase();
+  }
   await ensureDatabase();
   const client = new pg.Client({ connectionString: databaseUrl, application_name: "catalog_bench_migrate" });
   await client.connect();

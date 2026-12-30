@@ -12,7 +12,7 @@ echo "node=$(node -v) npm=$(npm -v)"
 echo "database=$(node -e "console.log(new URL(process.env.DATABASE_URL).pathname.replace(/^\//,''))")"
 
 echo "== migrate =="
-node scripts/migrate.mjs || { echo "migrate failed"; exit 2; }
+node scripts/migrate.mjs --reset || { echo "migrate failed"; exit 2; }
 echo "== seed =="
 node scripts/seed.mjs || { echo "seed failed"; exit 2; }
 
