@@ -22,7 +22,7 @@
 | 变体补丁 | `solution/perf.patch`、`alt/perf.patch`、`evidence/evasion/evasion-*.patch` |
 | 基线实测 | `BASELINE.md` + `evidence/*-bench.json` / `*-run.txt` / `browser-*.png` |
 | 来源与授权 | `SOURCES.md` |
-| 判分器独立复核记录 | `INDEPENDENT_REVIEW.md`（独立 AI 复核；非人类签字） |
+| 判分器独立复核记录 | `INDEPENDENT_REVIEW.md`（独立 AI 复核；非人类签字）；AC3 要求的真人工程师独立设计复核仍待真人（见「诚实边界」） |
 | 完整原始证据 | `evidence/`（六分支 run / bench / 截图 / 种子 / 版本 / fresh clone） |
 | 校验清单 | `MANIFEST.sha256`、`verifier/MANIFEST.sha256` |
 
@@ -65,6 +65,33 @@ vitest。基线在本机 exit 1（16 过 / 11 挂），`solution-ref` 与 `alt-r
 与 `evidence/`。表中 commit 是判分运行时的分支 HEAD；最终分支 HEAD 只在其后
 追加文档、证据、独立复核记录与校验清单。
 
+## 干净检出复验（#6469，2026-12-30）
+
+`evidence/clean-checkout-no-node-modules.txt` 记录三个**独立匿名全新克隆**（每个分支
+运行前都确认无 `node_modules`）直接执行 `bash verifier/run.sh` 的原始输出与退出码；
+使用专用临时库 `catalog_bench_clean_6469`（脚本只 DROP/reset 该库）：
+
+| 分支 | 修复提交 | 运行前 node_modules | verifier | 7 场景 SQL | 7 场景 p95 ms | Edge 挂载 默认/检索 | API 最大字节 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `main` | `803c978` | 无 | 16 passed / 11 failed，exit 1 | 2001/501/501/2001/501/485/3 | 1566.031/353.048/315.719/1477.366/322.003/328.618/7.731 | 1000 / 250 | 344959 |
+| `solution-ref` | `b6d4890` | 无 | 27 passed，exit 0 | 2/2/2/2/2/2/1 | 11.208/7.988/12.688/7.916/6.113/6.266/5.585 | 14 / 14 | 35109 |
+| `alt-ref` | `59ded7b` | 无 | 27 passed，exit 0 | 1/1/1/1/1/1/1 | 16.108/15.773/11.195/14.109/10.211/12.438/5.247 | 14 / 14 | 35109 |
+
+三个日志均在 `== migrate ==` 之前出现
+`== npm ci (node_modules missing; install before migrate) ==`。本轮修复提交之后的
+提交只追加文档、证据与清单，不改 `verifier/run.sh`、`catalog/`、`migrations/`、
+`verifier/*.test.*`、`bench.mjs` 与 `scripts/` 的运行代码。
+
+## 900ms 阈值的含义（#6469）
+
+900ms 是判分阈值（`perf-05` 要求 6 个列表场景 p95 < 900ms 才通过），**不是要求
+基线必须超过 900ms**。基线可移植的失败依据是单请求 SQL（默认页 2001 条 > 2）
+与真实浏览器挂载行数（1000 > 24）。较快的机器上基线默认页 p95 可能低于
+900ms：复验方在 2026-12-30 #6469 报告其本机默认页 P95 为 464.318ms，但 2001 条
+SQL 与挂载 1000 行仍不通过，此时 `perf-05` 可能通过、`perf-01..04/06` 仍失败。
+**不要为了制造基线失败而人为延时**；本机 2026-12-30 默认页 p95 为 1096.157ms，
+故本机基线 `perf-05` 也失败。
+
 ## 分支与补丁
 
 - `main`：三缺陷都在；`bash verifier/run.sh` = 16 passed / 11 failed。
@@ -87,4 +114,6 @@ evasion 补丁以 `solution-ref` 为基线。
 - 本机 `D:/pgsql` 实例已开启 `log_statement=all` 且 `log_line_prefix` 含 `%a`；
   这是 bench 读日志的前提，`TASK.md §6` 与 `BASELINE.md` 写明复现步骤。
 - 判分器独立复核记录见 `INDEPENDENT_REVIEW.md`；它是独立 AI 复核，不是人类
-  工程师签字；若验收要求具名人类工程师独立复核，仍需真人执行。
+  工程师签字。平台 AC3 的“verifier 由工程师独立设计复核”仍待未参与实现的
+  真人工程师对固定版本复核并留痕（可脱敏）；本仓库与本次消息回复均不伪造
+  该记录。
