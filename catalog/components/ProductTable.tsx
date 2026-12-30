@@ -40,6 +40,29 @@ function errorText(code: string): string {
   return ERROR_TEXT[code] ?? "加载失败";
 }
 
+function observeViewportRect(
+  instance: { scrollElement: HTMLElement | null },
+  cb: (rect: { width: number; height: number }) => void,
+) {
+  const element = instance.scrollElement;
+  if (!element) return;
+  const report = () => {
+    const height =
+      element.clientHeight ||
+      Number(element.getAttribute("data-view-height")) ||
+      VIEW_HEIGHT;
+    const width = element.clientWidth || 800;
+    cb({ width, height });
+  };
+  report();
+  let observer: ResizeObserver | null = null;
+  if (typeof ResizeObserver !== "undefined") {
+    observer = new ResizeObserver(report);
+    observer.observe(element);
+  }
+  return () => observer?.disconnect();
+}
+
 export default function ProductTable() {
   const [items, setItems] = useState<ApiItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -107,6 +130,7 @@ export default function ProductTable() {
     estimateSize: () => ROW_HEIGHT,
     overscan: 3,
     initialRect: { width: 800, height: VIEW_HEIGHT },
+    observeElementRect: observeViewportRect,
   });
   const virtualItems = rowVirtualizer.getVirtualItems();
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
