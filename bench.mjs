@@ -88,7 +88,17 @@ async function main() {
     await probe.query(`SELECT 1 /* ${nonce} */`);
     const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
-      const text = fs.readFileSync(logPath, "utf8");
+      const stat = fs.statSync(logPath);
+      const tailBytes = Math.min(stat.size, 65536);
+      const fd = fs.openSync(logPath, "r");
+      let text = "";
+      try {
+        const buffer = Buffer.alloc(tailBytes);
+        fs.readSync(fd, buffer, 0, tailBytes, stat.size - tailBytes);
+        text = buffer.toString("utf8");
+      } finally {
+        fs.closeSync(fd);
+      }
       if (text.includes(nonce)) return;
       await sleep(15);
     }
@@ -195,6 +205,20 @@ async function main() {
   let browserResult;
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const apiResponseChecks = [];
+    page.on("response", (response) => {
+      if (!response.url().includes("/api/products")) return;
+      apiResponseChecks.push(
+        (async () => {
+          try {
+            const body = await response.body();
+            return { url: response.url(), status: response.status(), bytes: body.length };
+          } catch {
+            return { url: response.url(), status: response.status(), bytes: null };
+          }
+        })(),
+      );
+    });
     await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.waitForSelector("[data-row]", { timeout: 30000 });
     await page.waitForFunction(
@@ -216,6 +240,11 @@ async function main() {
     await page.waitForTimeout(500);
     const rowsFiltered = await page.locator("[data-row]").count();
     const totalFiltered = await page.locator("[data-total]").getAttribute("data-total");
+    const apiResponses = await Promise.all(apiResponseChecks);
+    const measuredBytes = apiResponses
+      .map((r) => r.bytes)
+      .filter((b) => typeof b === "number");
+    const maxApiResponseBytes = measuredBytes.length ? Math.max(...measuredBytes) : null;
     if (SCREENSHOT) {
       fs.mkdirSync(path.dirname(SCREENSHOT), { recursive: true });
       await page.screenshot({ path: SCREENSHOT, fullPage: false });
@@ -227,11 +256,14 @@ async function main() {
       totalDefault,
       rowsFiltered,
       totalFiltered,
+      apiResponses,
+      maxApiResponseBytes,
       screenshot: SCREENSHOT || null,
     };
     console.log(
       `[bench] browser rows: default=${rowsDefault} filtered=${rowsFiltered} totalDefault=${totalDefault} totalFiltered=${totalFiltered}`,
     );
+    console.log(`[bench] browser max API response bytes: ${maxApiResponseBytes}`);
   } finally {
     await browser.close();
   }
