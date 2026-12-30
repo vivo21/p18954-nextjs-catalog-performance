@@ -3,7 +3,8 @@
 本文件逐条给出**命令、期望、实际输出与原始文件行号**。所有原始输出在
 `evidence/` 中逐字保存；每个分支的运行时 HEAD 写在该分支运行记录第 1 行。
 复现入口：`export DATABASE_URL=postgres://postgres:clawhunt123@127.0.0.1:5433/catalog_bench`
-后在该分支执行 `bash verifier/run.sh`。
+后在该分支执行 `bash verifier/run.sh`（干净检出无 `node_modules` 时脚本会在
+迁移前自动 `npm ci`；也可先手动 `npm ci`，见 #6469 的 §9）。
 
 ## 1. 环境与种子
 
@@ -29,8 +30,10 @@
 
 - 命令：`git checkout main && bash verifier/run.sh`（记录：
   `evidence/baseline-run.txt`；`=== branch main commit f5d6d6c...` 在第 1 行）。
-- 期望：契约 12 全过；性能 6 全挂（SQL 超线、p95 超 900ms、浏览器挂载
+- 期望（本机）：契约 12 全过；性能 6 全挂（SQL 超线、p95 超 900ms、浏览器挂载
   1000/250 超 24、API 响应 344959 > 65536）；前端 5 挂；合计 16 过 / 11 挂。
+  快机上基线默认页 p95 可能 < 900ms 而使 `perf-05` 通过，但 `perf-01..04/06`
+  仍因 SQL 与挂载断言失败（见 §9）。
 - 实际：`Tests 11 failed | 16 passed (27)`（`evidence/baseline-run.txt:235`）；
   `=== run exit=1 ===`（第 240 行）。
 - `bench.mjs` 原始 JSON（`evidence/baseline-bench.json`，7 场景顺序见
@@ -167,3 +170,45 @@
   与退出码：`main@610b1c1` 16 passed / 11 failed，exit 1；`solution-ref@8886b24`
   27 passed，exit 0；`alt-ref@b45068d` 27 passed，exit 0。这三个 commit 是
   fresh-clone 复跑时的分支 HEAD（该次推送之后只追加本证据与校验清单，未再改判分代码）。
+- （#6469 补充）上面的 `fresh-clone.txt` 是早先“先 npm ci 再 run”的记录，作为
+  历史证据保留。为回应 #6469 指出的“干净检出直接 `bash verifier/run.sh` 会在
+  迁移处失败”，本轮修复提交已把 `npm ci` 移到迁移前，并新增
+  `evidence/clean-checkout-no-node-modules.txt` 记录三个独立干净克隆、运行前无
+  `node_modules`、专用临时库直接运行的结果（见 §9）。
+
+## 9. 订单消息 #6469：无 node_modules 干净检出复验与 900ms 阈值
+
+- 修复提交（2026-12-30 fast-forward 推送）：`main`
+  `803c978ad5d4e6fbc035e06db7bfd5d5d7ae3863`、`solution-ref`
+  `b6d489083cf4dda1dc98b46ac2b34c8027358fc8`、`alt-ref`
+  `59ded7bccba2fde00d1c7effb65c4358c7acb262`（`verifier/run.sh` 中 `npm ci`
+  已在 `migrate` 之前；`evade-1/2/3` 同内容修复提交
+  `42b329ec2e40ed03c7800207528d22963542734c` /
+  `247d3447501f926bc3952bef4b08aa7b4e523fed` /
+  `fff0d91254271484568e08c3331ca417569c8d9a`）。
+- 克隆与前置检查：每个分支独立匿名全新克隆
+  （`git -c credential.helper= clone --branch <branch> https://github.com/vivo21/p18954-nextjs-catalog-performance.git`，
+  `GIT_TERMINAL_PROMPT=0`，无 token、无部署密钥）；运行前确认无 `node_modules`
+  （每个 run 记录第 2 行 `node_modules exists before run: no`）。
+- 专用临时库：`DATABASE_URL` 的库名为 `catalog_bench_clean_6469`；`run.sh`
+  只 DROP/reset 该 URL 指向的库。
+- 命令：设置上述 `DATABASE_URL` 后直接 `bash verifier/run.sh`（没有预先
+  `npm ci`）。三个日志都在 `== migrate ==` 之前打印
+  `== npm ci (node_modules missing; install before migrate) ==`。
+- 实际：
+  - `main`：`Tests  11 failed | 16 passed (27)`，exit 1；SQL
+    2001/501/501/2001/501/485/3；p95 1566.031/353.048/315.719/1477.366/
+    322.003/328.618/7.731 ms；Edge 挂载 1000/250；API 最大响应 344959 字节。
+  - `solution-ref`：`Tests  27 passed (27)`，exit 0；SQL 2/2/2/2/2/2/1；
+    p95 11.208/7.988/12.688/7.916/6.113/6.266/5.585 ms；Edge 挂载 14/14；
+    API 最大响应 35109 字节。
+  - `alt-ref`：`Tests  27 passed (27)`，exit 0；SQL 1/1/1/1/1/1/1；
+    p95 16.108/15.773/11.195/14.109/10.211/12.438/5.247 ms；Edge 挂载 14/14；
+    API 最大响应 35109 字节。
+- 原始输出：`evidence/clean-checkout-no-node-modules.txt`（三份完整日志）；
+  bench JSON：`evidence/clean-checkout-{main,solution-ref,alt-ref}-bench.json`。
+- 900ms 阈值：它是 `perf-05` 的通过阈值（6 个列表场景 p95 < 900ms 才通过），
+  不是要求基线超过 900ms。复验方本机基线默认页 P95 464.318ms 时，2001 条 SQL
+  与挂载 1000 行仍令 `perf-01..04/06` 失败；不人为延时，判分口径未改。
+- AC3 独立工程师复核：本轮未新增真人复核记录；`INDEPENDENT_REVIEW.md` 仍是
+  独立 AI 复核（非人类签字）。真人工程师复核仍待人工，本包不伪造。
