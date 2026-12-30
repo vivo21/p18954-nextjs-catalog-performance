@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { errorText } from "../lib/errors";
+import { formatPrice } from "../lib/format";
 
 interface ApiItem {
   id: number;
@@ -21,17 +23,6 @@ interface ApiResponse {
   page: number;
   perPage: number;
   sort: string;
-}
-
-const ERROR_TEXT: Record<string, string> = {
-  invalid_query: "查询参数不合法",
-  unknown_category: "分类不存在",
-  network_error: "网络错误",
-  internal_error: "服务暂时不可用",
-};
-
-function errorText(code: string): string {
-  return ERROR_TEXT[code] ?? "加载失败";
 }
 
 export default function ProductTable() {
@@ -126,7 +117,7 @@ export default function ProductTable() {
             <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
             <span style={{ width: 110 }}>{item.category_name}</span>
             <span style={{ width: 90, textAlign: "right" }}>
-              ¥{(item.price_cents / 100).toFixed(2)}
+              {formatPrice(item.price_cents)}
             </span>
             <span style={{ width: 70, textAlign: "right", color: item.stock === 0 ? "#b42318" : "#1f2933" }}>
               {item.stock === 0 ? "缺货" : `库存 ${item.stock}`}
